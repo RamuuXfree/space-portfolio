@@ -1,22 +1,23 @@
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { Toaster } from 'react-hot-toast';
 import { CosmicAtmosphereProvider } from './context/CosmicAtmosphereContext';
 import GlobalCosmicEnvironment from './components/background/GlobalCosmicEnvironment';
 import Preloader from './components/effects/Preloader';
 import CustomCursor from './components/effects/CustomCursor';
 import Navbar from './components/layout/Navbar';
-import Footer from './components/layout/Footer';
 import Hero from './components/sections/Hero';
 import About from './components/sections/About';
-import Education from './components/sections/Education';
-import FeaturedProject from './components/sections/FeaturedProject';
-import Skills from './components/sections/Skills';
-import Experience from './components/sections/Experience';
-import Contact from './components/sections/Contact';
+
+const Education = lazy(() => import('./components/sections/Education'));
+const FeaturedProject = lazy(() => import('./components/sections/FeaturedProject'));
+const Skills = lazy(() => import('./components/sections/Skills'));
+const Experience = lazy(() => import('./components/sections/Experience'));
+const Contact = lazy(() => import('./components/sections/Contact'));
+const Footer = lazy(() => import('./components/layout/Footer'));
 
 export default function App() {
-  const [loading, setLoading] = useState(true);
+  const [preloaderDone, setPreloaderDone] = useState(false);
+  const handlePreloaderDone = useCallback(() => setPreloaderDone(true), []);
 
   return (
     <CosmicAtmosphereProvider>
@@ -47,32 +48,26 @@ export default function App() {
         <CustomCursor />
       </div>
 
-      {!loading && <GlobalCosmicEnvironment />}
+      <GlobalCosmicEnvironment />
+      {!preloaderDone && <Preloader onComplete={handlePreloaderDone} />}
 
-      <AnimatePresence mode="wait">
-        {loading ? (
-          <Preloader key="preloader" onComplete={() => setLoading(false)} />
-        ) : (
-          <motion.div
-            key="app"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <Navbar />
-            <main className="relative z-[1]">
-              <Hero />
-              <About />
-              <Education />
-              <FeaturedProject />
-              <Skills />
-              <Experience />
-              <Contact />
-            </main>
-            <Footer />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <div>
+        <Navbar />
+        <main className="relative z-[1]">
+          <Hero />
+          <About />
+          <Suspense fallback={null}>
+            <Education />
+            <FeaturedProject />
+            <Skills />
+            <Experience />
+            <Contact />
+          </Suspense>
+        </main>
+        <Suspense fallback={null}>
+          <Footer />
+        </Suspense>
+      </div>
     </CosmicAtmosphereProvider>
   );
 }

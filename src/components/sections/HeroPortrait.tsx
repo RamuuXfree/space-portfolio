@@ -1,27 +1,21 @@
+import { memo } from 'react';
 import { motion } from 'framer-motion';
 import portraitImg from '../../assets/ramoo-portrait.jpg';
+import portraitWebp from '../../assets/ramoo-portrait.webp';
 
 interface HeroPortraitProps {
   reducedMotion: boolean;
 }
 
-export default function HeroPortrait({ reducedMotion }: HeroPortraitProps) {
+function HeroPortrait({ reducedMotion }: HeroPortraitProps) {
   return (
     <motion.div
       className="relative w-[236px] sm:w-[290px] md:w-[275px] lg:w-[335px] xl:w-[365px] py-3 md:py-0 md:pr-3"
       initial={reducedMotion ? false : { opacity: 0, y: 20, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.85, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.75, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
     >
-      <motion.div
-        className="hero-portrait-stage"
-        animate={reducedMotion ? undefined : { y: [0, -7, 0] }}
-        transition={
-          reducedMotion
-            ? undefined
-            : { duration: 7, repeat: Infinity, ease: 'easeInOut' }
-        }
-      >
+      <div className={`hero-portrait-stage ${reducedMotion ? '' : 'hero-portrait-stage--float'}`}>
         <div className="hero-portrait-ambient" aria-hidden="true" />
         <div className="hero-portrait-offset-outline" aria-hidden="true" />
         <div className="hero-portrait-glass-back" aria-hidden="true" />
@@ -34,13 +28,18 @@ export default function HeroPortrait({ reducedMotion }: HeroPortraitProps) {
 
         <div className="hero-portrait-frame">
           <div className="hero-portrait-viewport">
-            <img
-              src={portraitImg}
-              alt="Ramoo Kachhee"
-              className="w-full h-full object-cover object-[50%_18%] select-none"
-              decoding="async"
-              fetchPriority="high"
-            />
+            <picture className="block w-full h-full">
+              <source srcSet={portraitWebp} type="image/webp" />
+              <img
+                src={portraitImg}
+                alt="Ramoo Kachhee"
+                width={1024}
+                height={1024}
+                className="w-full h-full object-cover object-[50%_18%] select-none"
+                decoding="async"
+                fetchPriority="high"
+              />
+            </picture>
             <div className="hero-portrait-rim-reflection" aria-hidden="true" />
           </div>
         </div>
@@ -54,7 +53,9 @@ export default function HeroPortrait({ reducedMotion }: HeroPortraitProps) {
         <span className="hero-portrait-corner-node hero-portrait-corner-node--tr" aria-hidden="true" />
         <span className="hero-portrait-corner-node hero-portrait-corner-node--br" aria-hidden="true" />
         <span className="hero-portrait-corner-node hero-portrait-corner-node--bl" aria-hidden="true" />
-      </motion.div>
+      </div>
     </motion.div>
   );
 }
+
+export default memo(HeroPortrait);

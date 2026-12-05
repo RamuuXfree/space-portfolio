@@ -1,81 +1,50 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   SECTION_IDS,
   type SectionId,
-  type SectionAtmosphere,
   sectionAtmospheres,
-  blendAtmospheres,
 } from '../data/sectionAtmosphere';
-
-function applyCosmicCssVars(atmosphere: SectionAtmosphere, scrollProgress: number) {
-  const root = document.querySelector('.global-cosmos');
-  if (!root) return;
-  const el = root as HTMLElement;
-  const [pr, pg, pb] = atmosphere.nebulaPrimary;
-  const [sr, sg, sb] = atmosphere.nebulaSecondary;
-  el.style.setProperty('--nebula-pr', String(pr));
-  el.style.setProperty('--nebula-pg', String(pg));
-  el.style.setProperty('--nebula-pb', String(pb));
-  el.style.setProperty('--nebula-sr', String(sr));
-  el.style.setProperty('--nebula-sg', String(sg));
-  el.style.setProperty('--nebula-sb', String(sb));
-  el.style.setProperty('--nebula-intensity', String(atmosphere.nebulaIntensity));
-  el.style.setProperty('--galaxy-hue', String(atmosphere.galaxyHue));
-  el.style.setProperty('--orbit-speed', String(atmosphere.orbitSpeed));
-  el.style.setProperty('--star-drift', String(atmosphere.starDrift));
-  el.style.setProperty('--dust-speed', String(atmosphere.dustSpeed));
-  el.style.setProperty('--nebula-parallax', `${scrollProgress * -55}px`);
-}
+import { cosmicRuntime, publishScrollProgress } from '../lib/cosmicRuntime';
 
 export function useSectionAtmosphere() {
   const [activeSection, setActiveSection] = useState<SectionId>('home');
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const [navSolid, setNavSolid] = useState(false);
   const ratiosRef = useRef<Partial<Record<SectionId, number>>>({});
   const activeRef = useRef<SectionId>('home');
-  const lastProgressRef = useRef(0);
+  const navSolidRef = useRef(false);
+  const docHeightRef = useRef(0);
   const rafRef = useRef(0);
 
-  const computeBlend = useCallback((scrollTop: number, viewportH: number) => {
-    const anchor = scrollTop + viewportH * 0.38;
-    let idx = 0;
-    let progress = 0;
-
-    for (let i = 0; i < SECTION_IDS.length; i++) {
-      const el = document.getElementById(SECTION_IDS[i]);
-      if (!el) continue;
-      const top = el.offsetTop;
-      const height = el.offsetHeight;
-      if (anchor >= top && anchor < top + height) {
-        idx = i;
-        progress = (anchor - top) / height;
-        break;
-      }
-      if (anchor >= top + height) idx = i;
-    }
-
-    const currentId = SECTION_IDS[idx];
-    const nextId = SECTION_IDS[Math.min(idx + 1, SECTION_IDS.length - 1)];
-    return blendAtmospheres(sectionAtmospheres[currentId], sectionAtmospheres[nextId], progress);
-  }, []);
+  useEffect(() => {
+    const atmosphere = sectionAtmospheres[activeSection];
+    cosmicRuntime.starDrift = atmosphere.starDrift;
+    cosmicRuntime.dustSpeed = atmosphere.dustSpeed;
+  }, [activeSection]);
 
   useEffect(() => {
     let observer: IntersectionObserver | null = null;
+    let resizeObserver: ResizeObserver | null = null;
     let retryId = 0;
     let ticking = false;
 
+    const measureDocHeight = () => {
+      docHeightRef.current = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
+    };
+
     const runUpdate = () => {
       ticking = false;
-      const doc = document.documentElement;
-      const scrollTop = window.scrollY;
-      const docHeight = doc.scrollHeight - window.innerHeight;
-      const progress = docHeight > 0 ? scrollTop / docHeight : 0;
+      const docHeight = docHeightRef.current;
+      const progress = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
 
-      const atmosphere = computeBlend(scrollTop, window.innerHeight);
-      applyCosmicCssVars(atmosphere, progress);
+      publishScrollProgress(progress);
 
-      if (Math.abs(progress - lastProgressRef.current) > 0.002) {
-        lastProgressRef.current = progress;
-        setScrollProgress(progress);
+      const nextSolid = progress > 0.015 || activeRef.current !== 'home';
+      if (nextSolid !== navSolidRef.current) {
+        navSolidRef.current = nextSolid;
+        setNavSolid(nextSolid);
       }
     };
 
@@ -85,10 +54,18 @@ export function useSectionAtmosphere() {
       rafRef.current = requestAnimationFrame(runUpdate);
     };
 
+    const onResize = () => {
+      measureDocHeight();
+      onScroll();
+    };
+
     const setupObserver = () => {
-      const elements = SECTION_IDS.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+      const elements = SECTION_IDS.map((id) => document.getElementById(id)).filter(
+        Boolean,
+      ) as HTMLElement[];
+
       if (elements.length === 0) {
-        retryId = window.setTimeout(setupObserver, 150);
+        retryId = window.setTimeout(setupObserver, 100);
         return;
       }
 
@@ -111,27 +88,45 @@ export function useSectionAtmosphere() {
           if (bestRatio > 0 && best !== activeRef.current) {
             activeRef.current = best;
             setActiveSection(best);
+            const nextSolid = cosmicRuntime.scrollProgress > 0.015 || best !== 'home';
+            if (nextSolid !== navSolidRef.current) {
+              navSolidRef.current = nextSolid;
+              setNavSolid(nextSolid);
+            }
           }
         },
         { threshold: [0, 0.25, 0.5, 0.75], rootMargin: '-18% 0px -32% 0px' },
       );
 
       elements.forEach((el) => observer!.observe(el));
-      runUpdate();
+
+      // Retry briefly if lazy-loaded sections haven't mounted yet
+      if (elements.length < SECTION_IDS.length) {
+        retryId = window.setTimeout(setupObserver, 200);
+      }
     };
 
+    measureDocHeight();
+    resizeObserver = new ResizeObserver(() => {
+      measureDocHeight();
+      onScroll();
+    });
+    resizeObserver.observe(document.body);
+
     setupObserver();
+    runUpdate();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
 
     return () => {
       clearTimeout(retryId);
       cancelAnimationFrame(rafRef.current);
       observer?.disconnect();
+      resizeObserver?.disconnect();
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('resize', onResize);
     };
-  }, [computeBlend]);
+  }, []);
 
-  return { activeSection, scrollProgress };
+  return { activeSection, navSolid };
 }

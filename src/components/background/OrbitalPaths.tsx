@@ -1,11 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 interface OrbitalPathsProps {
   mouseRef?: React.RefObject<{ x: number; y: number }>;
 }
 
-export default function OrbitalPaths({ mouseRef }: OrbitalPathsProps) {
+function OrbitalPaths({ mouseRef }: OrbitalPathsProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
 
@@ -14,16 +14,25 @@ export default function OrbitalPaths({ mouseRef }: OrbitalPathsProps) {
     const el = containerRef.current;
     let raf = 0;
 
-    const loop = () => {
+    const applyTilt = () => {
+      raf = 0;
       const mx = mouseRef?.current.x ?? 0.5;
       const my = mouseRef?.current.y ?? 0.5;
       const tiltX = (mx - 0.5) * 4;
       const tiltY = (my - 0.5) * 3;
       el.style.transform = `perspective(1000px) rotateX(${tiltY}deg) rotateY(${tiltX}deg)`;
-      raf = requestAnimationFrame(loop);
     };
-    loop();
-    return () => cancelAnimationFrame(raf);
+
+    const onMove = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(applyTilt);
+    };
+
+    window.addEventListener('mousemove', onMove, { passive: true });
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('mousemove', onMove);
+    };
   }, [reduced, mouseRef]);
 
   if (reduced) return null;
@@ -31,7 +40,7 @@ export default function OrbitalPaths({ mouseRef }: OrbitalPathsProps) {
   return (
     <div
       ref={containerRef}
-      className="orbital-paths absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden"
+      className="orbital-paths absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden transition-transform duration-300 ease-out"
       aria-hidden="true"
     >
       <div className="orbital-ring orbital-ring--1" />
@@ -40,3 +49,5 @@ export default function OrbitalPaths({ mouseRef }: OrbitalPathsProps) {
     </div>
   );
 }
+
+export default memo(OrbitalPaths);

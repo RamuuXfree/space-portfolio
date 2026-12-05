@@ -20,7 +20,6 @@ interface MilestoneCardProps {
 
 function MilestoneCard({ entry, layout, scrollProgress, step }: MilestoneCardProps) {
   const opacity = useMilestoneOpacity(scrollProgress, layout);
-  const glowOpacity = useTransform(opacity, [0, 1], [0, 0.7]);
   const y = useTransform(
     scrollProgress,
     [layout.scrollStart, layout.scrollPeak, layout.scrollEnd],
@@ -44,11 +43,7 @@ function MilestoneCard({ entry, layout, scrollProgress, step }: MilestoneCardPro
       }}
       aria-label={`${entry.qualification} at ${entry.institution}`}
     >
-      <motion.div
-        className="education-milestone-card-glow"
-        style={{ opacity: glowOpacity }}
-        aria-hidden="true"
-      />
+      <div className="education-milestone-card-glow opacity-70" aria-hidden="true" />
 
       <div className="education-milestone-card-inner">
         <div className="flex items-start justify-between gap-4 mb-3">
@@ -83,7 +78,6 @@ interface OrbitNodeProps {
 
 function OrbitNode({ layout, scrollProgress, index }: OrbitNodeProps) {
   const opacity = useMilestoneOpacity(scrollProgress, layout);
-  const haloOpacity = useTransform(opacity, [0, 1], [0.2, 0.85]);
 
   return (
     <motion.div
@@ -95,7 +89,7 @@ function OrbitNode({ layout, scrollProgress, index }: OrbitNodeProps) {
       }}
       aria-hidden="true"
     >
-      <motion.span className="education-journey-node-halo" style={{ opacity: haloOpacity }} />
+      <span className="education-journey-node-halo opacity-80" />
       <span className="education-journey-node-core" />
       <span className="education-journey-node-ring" />
       <span className="education-journey-node-orbit" />
@@ -118,8 +112,6 @@ export default function EducationJourney({ entries, layouts, pathD }: EducationJ
   });
 
   const pathLength = useTransform(scrollYProgress, [0, 1], [0, 1]);
-  const pathGlowOpacity = useTransform(pathLength, [0, 0.06, 1], [0, 0.55, 1]);
-  const trackOpacity = useTransform(pathLength, [0, 0.05], [0, 0.22]);
 
   return (
     <div ref={journeyRef} className="education-journey">
@@ -137,30 +129,19 @@ export default function EducationJourney({ entries, layouts, pathD }: EducationJ
           </linearGradient>
         </defs>
 
-        <motion.path
+        <path
           d={pathD}
           fill="none"
           stroke="rgba(140,170,255,0.08)"
           strokeWidth="0.6"
           vectorEffect="non-scaling-stroke"
-          style={{ opacity: trackOpacity }}
-        />
-
-        <motion.path
-          d={pathD}
-          fill="none"
-          stroke="rgba(74,123,247,0.3)"
-          strokeWidth="1"
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-          style={{ pathLength, opacity: pathGlowOpacity }}
         />
 
         <motion.path
           d={pathD}
           fill="none"
           stroke="url(#edu-path-gradient)"
-          strokeWidth="0.45"
+          strokeWidth="0.55"
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"
           style={{ pathLength }}

@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { cosmicRuntime } from '../../lib/cosmicRuntime';
 
 interface StarFieldProps {
   count?: number;
@@ -16,7 +17,7 @@ interface Star {
   driftX: number;
 }
 
-export default function StarField({ count = 160, mouseRef }: StarFieldProps) {
+function StarField({ count = 160, mouseRef }: StarFieldProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const reduced = useReducedMotion();
 
@@ -29,10 +30,12 @@ export default function StarField({ count = 160, mouseRef }: StarFieldProps) {
     let width = 0;
     let height = 0;
     let dpr = 1;
+    let isMobile = false;
     let stars: Star[] = [];
     let t = 0;
     let raf = 0;
-    let visible = true;
+    let lastDraw = 0;
+    let running = document.visibilityState === 'visible';
 
     const buildStars = () => {
       stars = Array.from({ length: count }, () => ({
@@ -46,37 +49,14 @@ export default function StarField({ count = 160, mouseRef }: StarFieldProps) {
       }));
     };
 
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect();
-      width = rect.width;
-      height = rect.height;
+    const renderFrame = (advance: boolean, stepMult: number) => {
       if (width === 0 || height === 0) return;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      buildStars();
-    };
 
-    const observer = new ResizeObserver(resize);
-    observer.observe(canvas);
-    resize();
+      const driftMult = cosmicRuntime.starDrift * stepMult;
+      if (advance) t += 0.012 * stepMult;
 
-    const onVisibility = () => {
-      visible = document.visibilityState === 'visible';
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-
-    const draw = () => {
-      raf = requestAnimationFrame(draw);
-      if (!visible || width === 0) return;
-
-      const driftMult = parseFloat(
-        getComputedStyle(document.querySelector('.global-cosmos') || document.body).getPropertyValue('--star-drift'),
-      ) || 1;
-
-      t += reduced ? 0.004 : 0.012;
       ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = '#ebf5ff';
 
       const mx = mouseRef?.current.x ?? 0.5;
       const my = mouseRef?.current.y ?? 0.5;
@@ -84,35 +64,96 @@ export default function StarField({ count = 160, mouseRef }: StarFieldProps) {
       const parallaxY = (my - 0.5) * 10;
       const driftSpeed = 0.045 * driftMult;
 
-      for (const star of stars) {
-        if (!reduced) {
+      for (let i = 0; i < stars.length; i++) {
+        const star = stars[i];
+        if (advance) {
           star.y -= driftSpeed * star.z;
-          star.x += star.driftX * star.z;
+          star.x += star.driftX * star.z * stepMult;
           if (star.y < -6) {
             star.y = height + 6;
             star.x = Math.random() * width;
           }
           if (star.x < -4) star.x = width + 4;
-          if (star.x > width + 4) star.x = -4;
+          else if (star.x > width + 4) star.x = -4;
         }
 
         const twinkle = Math.sin(t * 1.2 + star.phase) * 0.15 + 0.85;
         const px = star.x + parallaxX * star.z;
         const py = star.y + parallaxY * star.z;
         const radius = star.r * star.z;
-        const alpha = star.opacity * twinkle;
+        ctx.globalAlpha = star.opacity * twinkle;
 
-        ctx.beginPath();
-        ctx.arc(px, py, radius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(235,245,255,${alpha})`;
-        ctx.fill();
+        if (radius < 0.72) {
+          const d = radius * 2;
+          ctx.fillRect(px - radius, py - radius, d, d);
+        } else {
+          ctx.beginPath();
+          ctx.arc(px, py, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    const loop = (now: number) => {
+      if (!running) return;
+      // Throttle mobile canvas to ~30fps while preserving exact drift velocity
+      const minInterval = isMobile ? 31 : 0;
+      if (!lastDraw || now - lastDraw >= minInterval) {
+        const stepMult = isMobile ? 2 : 1;
+        lastDraw = now;
+        renderFrame(true, stepMult);
+      }
+      raf = requestAnimationFrame(loop);
+    };
+
+    const startLoop = () => {
+      if (reduced || !running || raf) return;
+      raf = requestAnimationFrame(loop);
+    };
+
+    const stopLoop = () => {
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
       }
     };
 
-    draw();
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      width = rect.width;
+      height = rect.height;
+      if (width === 0 || height === 0) return;
+      isMobile = width <= 768;
+      dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      buildStars();
+      renderFrame(false, 1);
+    };
+
+    const observer = new ResizeObserver(resize);
+    observer.observe(canvas);
+    resize();
+
+    const onVisibility = () => {
+      running = document.visibilityState === 'visible';
+      if (running) {
+        lastDraw = 0;
+        startLoop();
+      } else {
+        stopLoop();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    if (!reduced && running) {
+      startLoop();
+    }
 
     return () => {
-      cancelAnimationFrame(raf);
+      stopLoop();
       observer.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
     };
@@ -126,3 +167,5 @@ export default function StarField({ count = 160, mouseRef }: StarFieldProps) {
     />
   );
 }
+
+export default memo(StarField);

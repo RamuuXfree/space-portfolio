@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import emailjs from '@emailjs/browser';
 import { Send } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { contactFormConfig, isEmailJsConfigured } from '../../data/contact';
@@ -28,6 +27,7 @@ export default function ContactForm() {
 
     try {
       if (isEmailJsConfigured()) {
+        const { default: emailjs } = await import('@emailjs/browser');
         await emailjs.send(
           contactFormConfig.serviceId,
           contactFormConfig.templateId,

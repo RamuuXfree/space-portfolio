@@ -10,23 +10,40 @@ import SectionVoidOverlay from './SectionVoidOverlay';
 
 function GlobalCosmicEnvironment() {
   const mouse = useMousePositionRef();
-  const [starCount, setStarCount] = useState(180);
-  const [dustEnabled, setDustEnabled] = useState(true);
+  const [starCount, setStarCount] = useState(() =>
+    typeof window !== 'undefined' && window.innerWidth <= 768 ? 90 : 160,
+  );
+  const [dustEnabled, setDustEnabled] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth > 768 : true,
+  );
+  const [tabPaused, setTabPaused] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 768px)');
     const update = () => {
       const mobile = mq.matches;
-      setStarCount(mobile ? 100 : 180);
+      setStarCount(mobile ? 90 : 160);
       setDustEnabled(!mobile);
     };
     update();
     mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
+
+    const onVisibility = () => {
+      setTabPaused(document.visibilityState !== 'visible');
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      mq.removeEventListener('change', update);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
   return (
-    <div className="global-cosmos" aria-hidden="true">
+    <div
+      className={`global-cosmos ${tabPaused ? 'global-cosmos--paused' : ''}`}
+      aria-hidden="true"
+    >
       <div className="global-cosmos-layer cosmic-void" />
       <SectionVoidOverlay />
 
@@ -42,7 +59,7 @@ function GlobalCosmicEnvironment() {
 
       {dustEnabled && (
         <div className="global-cosmos-layer">
-          <CosmicDust count={50} mouseRef={mouse} />
+          <CosmicDust count={45} mouseRef={mouse} />
         </div>
       )}
 

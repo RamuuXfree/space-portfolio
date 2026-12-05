@@ -3,7 +3,7 @@ import type { SectionId } from '../data/sectionAtmosphere';
 
 export interface CosmicAtmosphereContextValue {
   activeSection: SectionId;
-  scrollProgress: number;
+  navSolid: boolean;
 }
 
 export const CosmicAtmosphereContext = createContext<CosmicAtmosphereContextValue | null>(null);

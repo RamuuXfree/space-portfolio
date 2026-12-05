@@ -1,25 +1,35 @@
-import { memo, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { navLinks } from '../../data/navigation';
 import { useCosmicAtmosphere } from '../../hooks/useCosmicAtmosphere';
+import { subscribeScrollProgress } from '../../lib/cosmicRuntime';
 
 function scrollTo(href: string) {
   document.getElementById(href.replace('#', ''))?.scrollIntoView({ behavior: 'smooth' });
 }
 
 function Navbar() {
-  const { activeSection, scrollProgress } = useCosmicAtmosphere();
+  const { activeSection, navSolid } = useCosmicAtmosphere();
   const [open, setOpen] = useState(false);
-  const navSolid = scrollProgress > 0.015 || activeSection !== 'home';
+  const progressBarRef = useRef<HTMLDivElement>(null);
   const activeLabel = navLinks.find((l) => l.href === `#${activeSection}`)?.label ?? 'Home';
+
+  useEffect(() => {
+    const el = progressBarRef.current;
+    if (!el) return;
+    return subscribeScrollProgress((progress) => {
+      el.style.transform = `scaleX(${progress})`;
+    });
+  }, []);
 
   return (
     <>
       <div className="nav-scroll-track fixed top-0 left-0 right-0 h-[2px] z-[10000] pointer-events-none">
         <div
-          className="nav-scroll-fill h-full"
-          style={{ width: `${scrollProgress * 100}%` }}
+          ref={progressBarRef}
+          className="nav-scroll-fill h-full w-full"
+          style={{ transform: 'scaleX(0)', transformOrigin: 'left center' }}
         />
       </div>
 

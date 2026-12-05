@@ -84,8 +84,8 @@ body {
 
   .hero-name {
     position: relative;
-    font-size: clamp(2.75rem, 11vw, 6.25rem);
-    letter-spacing: -0.035em;
+    font-size: clamp(2.35rem, 4.5vw, 4.1rem);
+    letter-spacing: -0.03em;
   }
 
   .hero-name-text {
@@ -136,6 +136,258 @@ body {
       background: linear-gradient(115deg, #e8eeff, #8aaeff, #9b8cf0);
       background-size: 100% auto;
     }
+  }
+
+  .hero-portrait-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+  }
+
+  .hero-portrait-ambient {
+    position: absolute;
+    inset: -34px;
+    z-index: 0;
+    border-radius: 40px 16px 40px 16px;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 76% 78% at 50% 50%, rgba(255, 181, 46, 0.16), rgba(255, 215, 106, 0.08) 46%, transparent 74%),
+      radial-gradient(circle at 14% 16%, rgba(74, 123, 247, 0.18), transparent 52%),
+      radial-gradient(circle at 88% 84%, rgba(124, 106, 232, 0.16), transparent 52%);
+    filter: blur(28px);
+    animation: hero-ambient-breathe 10s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .hero-portrait-offset-outline {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    transform: translate(11px, 11px);
+    border-radius: 8px 30px 8px 30px;
+    border: 1px solid rgba(124, 106, 232, 0.28);
+    background: linear-gradient(
+      145deg,
+      rgba(74, 123, 247, 0.045) 0%,
+      rgba(255, 215, 106, 0.025) 55%,
+      rgba(124, 106, 232, 0.05) 100%
+    );
+    box-shadow:
+      0 0 24px rgba(74, 123, 247, 0.10),
+      inset 0 0 18px rgba(255, 215, 106, 0.05);
+  }
+
+  .hero-portrait-glass-back {
+    position: absolute;
+    top: -10px;
+    left: -10px;
+    right: 16px;
+    bottom: 16px;
+    z-index: 1;
+    pointer-events: none;
+    border-radius: 28px 6px 22px 6px;
+    background: rgba(8, 13, 30, 0.44);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(74, 123, 247, 0.22);
+    box-shadow:
+      inset 1px 1px 0 rgba(255, 232, 163, 0.15),
+      0 12px 32px rgba(2, 4, 10, 0.4);
+  }
+
+  .hero-portrait-gold-backlight {
+    position: absolute;
+    inset: -2px;
+    z-index: 2;
+    pointer-events: none;
+    border-radius: 30px 6px 30px 6px;
+    box-shadow:
+      0 0 16px 1px rgba(255, 232, 163, 0.36),
+      0 0 32px 3px rgba(255, 215, 106, 0.25),
+      0 0 60px 6px rgba(255, 181, 46, 0.16),
+      0 0 92px 10px rgba(255, 181, 46, 0.07);
+    animation: hero-gold-breathe 7.5s ease-in-out infinite;
+    will-change: opacity;
+  }
+
+  .hero-portrait-gold-backlight::before {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: inherit;
+    padding: 3px;
+    background: linear-gradient(
+      135deg,
+      rgba(255, 232, 163, 0.58) 0%,
+      rgba(255, 215, 106, 0.34) 24%,
+      rgba(255, 181, 46, 0.44) 50%,
+      rgba(255, 215, 106, 0.34) 76%,
+      rgba(255, 232, 163, 0.58) 100%
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    filter: blur(4px);
+    opacity: 0.92;
+  }
+
+  .hero-portrait-corner-glow {
+    position: absolute;
+    width: 54px;
+    height: 54px;
+    z-index: 3;
+    pointer-events: none;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgba(255, 232, 163, 0.62) 0%,
+      rgba(255, 215, 106, 0.34) 30%,
+      rgba(255, 181, 46, 0.14) 58%,
+      transparent 76%
+    );
+    filter: blur(7px);
+    animation: hero-gold-breathe 7.5s ease-in-out infinite;
+  }
+
+  .hero-portrait-corner-glow--tl { top: -18px; left: -18px; }
+  .hero-portrait-corner-glow--tr { top: -18px; right: -18px; }
+  .hero-portrait-corner-glow--br { bottom: -18px; right: -18px; }
+  .hero-portrait-corner-glow--bl { bottom: -18px; left: -18px; }
+
+  .hero-portrait-frame {
+    position: relative;
+    z-index: 4;
+    width: 100%;
+    height: 100%;
+    padding: 8px;
+    border-radius: 30px 6px 30px 6px;
+    background: linear-gradient(
+      145deg,
+      rgba(14, 21, 44, 0.72) 0%,
+      rgba(6, 10, 22, 0.82) 52%,
+      rgba(18, 20, 38, 0.76) 100%
+    );
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 232, 163, 0.24),
+      inset 0 -1px 0 rgba(255, 215, 106, 0.18),
+      inset 1px 0 0 rgba(74, 123, 247, 0.18),
+      inset -1px 0 0 rgba(255, 215, 106, 0.18),
+      0 22px 50px rgba(0, 0, 0, 0.55);
+  }
+
+  .hero-portrait-frame::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: linear-gradient(
+      135deg,
+      rgba(255, 215, 106, 0.56) 0%,
+      rgba(74, 123, 247, 0.52) 32%,
+      rgba(124, 106, 232, 0.50) 68%,
+      rgba(255, 181, 46, 0.58) 100%
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+  }
+
+  .hero-portrait-viewport {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 23px 3px 23px 3px;
+    background: #14171d;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .hero-portrait-rim-reflection {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow:
+      inset 0 0 28px rgba(2, 3, 5, 0.42),
+      inset 0 0 12px rgba(255, 215, 106, 0.10);
+    background:
+      radial-gradient(circle at 0% 0%, rgba(255, 232, 163, 0.11), transparent 24%),
+      radial-gradient(circle at 100% 0%, rgba(255, 215, 106, 0.10), transparent 24%),
+      radial-gradient(circle at 100% 100%, rgba(255, 232, 163, 0.11), transparent 24%),
+      radial-gradient(circle at 0% 100%, rgba(255, 181, 46, 0.10), transparent 24%);
+  }
+
+  .hero-portrait-bracket {
+    position: absolute;
+    z-index: 5;
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+  }
+
+  .hero-portrait-bracket--tl {
+    top: -6px;
+    left: -6px;
+    border-top: 1.5px solid rgba(255, 232, 163, 0.78);
+    border-left: 1.5px solid rgba(255, 215, 106, 0.72);
+    border-top-left-radius: 16px;
+  }
+
+  .hero-portrait-bracket--tr {
+    top: -6px;
+    right: -6px;
+    border-top: 1.5px solid rgba(255, 215, 106, 0.78);
+    border-right: 1.5px solid rgba(74, 123, 247, 0.72);
+    border-top-right-radius: 3px;
+  }
+
+  .hero-portrait-bracket--br {
+    bottom: -6px;
+    right: -6px;
+    border-bottom: 1.5px solid rgba(255, 232, 163, 0.78);
+    border-right: 1.5px solid rgba(255, 181, 46, 0.72);
+    border-bottom-right-radius: 16px;
+  }
+
+  .hero-portrait-bracket--bl {
+    bottom: -6px;
+    left: -6px;
+    border-bottom: 1.5px solid rgba(255, 215, 106, 0.78);
+    border-left: 1.5px solid rgba(124, 106, 232, 0.72);
+    border-bottom-left-radius: 3px;
+  }
+
+  .hero-portrait-corner-node {
+    position: absolute;
+    z-index: 6;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: #FFE8A3;
+    box-shadow: 0 0 8px #FFD76A, 0 0 14px rgba(255, 181, 46, 0.65);
+  }
+
+  .hero-portrait-corner-node--tl { top: -8px; left: 10px; }
+  .hero-portrait-corner-node--tr { top: -8px; right: -8px; }
+  .hero-portrait-corner-node--br { bottom: -8px; right: 10px; }
+  .hero-portrait-corner-node--bl { bottom: -8px; left: -8px; }
+
+  @keyframes hero-gold-breathe {
+    0%, 100% { opacity: 0.8; }
+    50% { opacity: 1; }
+  }
+
+  @keyframes hero-ambient-breathe {
+    0%, 100% { opacity: 0.76; transform: scale(0.985); }
+    50% { opacity: 1; transform: scale(1.025); }
   }
 
   .floating-nav {
@@ -1051,5 +1303,8 @@ body {
   .galaxy-drift-arm,
   .galaxy-drift-haze,
   .orbital-ring,
-  .ambient-lighting--live { animation: none; }
+  .ambient-lighting--live,
+  .hero-portrait-ambient,
+  .hero-portrait-gold-backlight,
+  .hero-portrait-corner-glow { animation: none; }
 }

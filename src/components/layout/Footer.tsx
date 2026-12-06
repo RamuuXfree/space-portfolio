@@ -1,46 +1,68 @@
-import { motion } from 'framer-motion';
-import { ArrowUp } from 'lucide-react';
-import { personalInfo, socialLinks } from '../../data/personal';
-import { FiGithub, FiLinkedin, FiMail } from 'react-icons/fi';
+import { ArrowUpRight } from 'lucide-react';
+import { footerContent, personalInfo } from '../../data/content';
 
-const socials = [
-  { Icon: FiGithub, href: socialLinks.github, label: 'GitHub' },
-  { Icon: FiLinkedin, href: socialLinks.linkedin, label: 'LinkedIn' },
-  { Icon: FiMail, href: socialLinks.email, label: 'Email' },
-];
+export type LegalTab = 'privacy' | 'terms' | 'cookie';
 
-export default function Footer() {
+interface FooterProps {
+  onOpenContact: () => void;
+  onOpenLegal: (tab: LegalTab) => void;
+}
+
+export default function Footer({ onOpenContact, onOpenLegal }: FooterProps) {
+  const year = new Date().getFullYear();
+
   return (
-    <footer className="relative z-[1] border-t border-white/[0.04] py-10">
-      <div className="container-custom relative z-10 flex flex-col sm:flex-row items-center justify-between gap-6">
-        <p className="font-secondary text-xs text-white/25">
-          © {new Date().getFullYear()} {personalInfo.fullName}
-        </p>
-
-        <div className="flex gap-2">
-          {socials.map((s) => (
-            <motion.a
-              key={s.label}
-              href={s.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={s.label}
-              className="p-2 rounded-lg text-white/30 hover:text-white/70 transition-colors"
-              whileHover={{ y: -2 }}
+    <footer className="relative border-t border-white/[0.08] bg-[#020305] py-14 sm:py-20">
+      <div className="container-shell">
+        {/* Closing CTA */}
+        <div className="flex flex-col items-start justify-between gap-6 border-b border-white/[0.08] pb-12 sm:flex-row sm:items-end">
+          <div>
+            <p className="eyebrow-label">GET IN TOUCH</p>
+            <h2
+              className="mt-3 font-display font-semibold tracking-tight text-white"
+              style={{ fontSize: 'var(--text-2xl)' }}
             >
-              <s.Icon size={15} />
-            </motion.a>
-          ))}
+              {footerContent.ctaPrompt}{' '}
+              <button
+                type="button"
+                onClick={onOpenContact}
+                className="hover-underline inline-flex items-center gap-2 text-accent"
+              >
+                <span>{footerContent.ctaButton}</span>
+                <ArrowUpRight className="h-6 w-6" aria-hidden="true" />
+              </button>
+            </h2>
+          </div>
+
+          <a
+            href={`mailto:${personalInfo.email}`}
+            className="text-sm font-medium text-white/65 transition-colors hover:text-white"
+          >
+            {personalInfo.email}
+          </a>
         </div>
 
-        <motion.button
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="p-2 rounded-lg text-white/25 hover:text-white/60 transition-colors"
-          whileHover={{ y: -2 }}
-          aria-label="Back to top"
-        >
-          <ArrowUp size={14} />
-        </motion.button>
+        {/* Bottom Meta Row */}
+        <div className="mt-8 flex flex-col items-start justify-between gap-4 text-xs text-white/65 sm:flex-row sm:items-center">
+          <p>
+            © {year} {personalInfo.fullName}. All rights reserved.
+          </p>
+
+          <nav aria-label="Legal and privacy" className="flex items-center gap-5">
+            {footerContent.legalLinks.map((link) => (
+              <button
+                key={link.id}
+                type="button"
+                onClick={() => onOpenLegal(link.id)}
+                className="transition-colors hover:text-white"
+              >
+                {link.label}
+              </button>
+            ))}
+          </nav>
+
+          <p className="text-white/60">{footerContent.techCredit}</p>
+        </div>
       </div>
     </footer>
   );

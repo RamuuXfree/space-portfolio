@@ -1,78 +1,171 @@
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { Toaster } from 'react-hot-toast';
-import { CosmicAtmosphereProvider } from './context/CosmicAtmosphereContext';
-import GlobalCosmicEnvironment from './components/background/GlobalCosmicEnvironment';
-import Preloader from './components/effects/Preloader';
-import CustomCursor from './components/effects/CustomCursor';
+import type { ProjectItem } from './data/content';
+import { useLenis, scrollToSection } from './hooks/useLenis';
+import { useReducedMotion } from './hooks/useReducedMotion';
+import { useScrollSpy } from './hooks/useScrollSpy';
+import Preloader from './components/layout/Preloader';
+import ScrollProgress from './components/layout/ScrollProgress';
+import CustomCursor from './components/layout/CustomCursor';
 import Navbar from './components/layout/Navbar';
-import Footer from './components/layout/Footer';
+import Footer, { type LegalTab } from './components/layout/Footer';
+import CookieBanner, { type ConsentState } from './components/layout/CookieBanner';
 import Hero from './components/sections/Hero';
+import CraftSection from './components/sections/CraftSection';
+import ProcessSection from './components/sections/ProcessSection';
+import SelectedWork from './components/sections/SelectedWork';
+import MoreWork from './components/sections/MoreWork';
+import QuoteBand from './components/sections/QuoteBand';
 import About from './components/sections/About';
-import Education from './components/sections/Education';
-import FeaturedProject from './components/sections/FeaturedProject';
-import Skills from './components/sections/Skills';
-import Experience from './components/sections/Experience';
-import Contact from './components/sections/Contact';
+import ContactModal from './components/sections/ContactModal';
+import LegalModal from './components/ui/LegalModal';
+import NotFound from './NotFound';
+
+const Lightbox = lazy(() => import('./components/ui/Lightbox'));
+
+const SECTION_IDS = ['intro', 'approach', 'works', 'about'] as const;
+const CONSENT_STORAGE_KEY = 'rk_analytics_consent';
+
+function readStoredConsent(): ConsentState {
+  if (typeof window === 'undefined') return null;
+  try {
+    const val = window.localStorage.getItem(CONSENT_STORAGE_KEY);
+    if (val === 'accepted' || val === 'declined') return val;
+  } catch {
+    return null;
+  }
+  return null;
+}
 
 export default function App() {
-  const [loading, setLoading] = useState(true);
+  const reducedMotion = useReducedMotion();
+  const lenisRef = useLenis(!reducedMotion);
+  const { activeId, scrollProgress } = useScrollSpy(SECTION_IDS, 140);
+
+  const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
+  const isKnownRoute = pathname === '/' || pathname === '/index.html' || pathname === '/contact';
+
+  const [preloaderDone, setPreloaderDone] = useState(false);
+  const [contactOpen, setContactOpen] = useState(pathname === '/contact');
+  const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
+  const [previewState, setPreviewState] = useState<{
+    project: ProjectItem;
+    initialIndex: number;
+  } | null>(null);
+  const [consent, setConsent] = useState<ConsentState>(readStoredConsent);
+
+  // Load Vercel Analytics only after explicit consent
+  useEffect(() => {
+    if (consent !== 'accepted' || import.meta.env.DEV) return;
+    if (document.querySelector('script[data-vercel-analytics]')) return;
+
+    const script = document.createElement('script');
+    script.src = '/_vercel/insights/script.js';
+    script.defer = true;
+    script.dataset.vercelAnalytics = 'true';
+    document.head.appendChild(script);
+  }, [consent]);
+
+  const handleConsent = (choice: 'accepted' | 'declined') => {
+    setConsent(choice);
+    try {
+      window.localStorage.setItem(CONSENT_STORAGE_KEY, choice);
+    } catch {
+      // Ignore storage failures in restricted contexts
+    }
+  };
+
+  const handleResetConsent = () => {
+    setConsent(null);
+    try {
+      window.localStorage.removeItem(CONSENT_STORAGE_KEY);
+    } catch {
+      // Ignore storage failures
+    }
+  };
+
+  const handleNavigate = (href: string) => {
+    scrollToSection(href, lenisRef.current, -88);
+  };
+
+  if (!isKnownRoute) {
+    return <NotFound />;
+  }
 
   return (
-    <CosmicAtmosphereProvider>
+    <div className="relative min-h-[100dvh] bg-[var(--color-bg)] text-[var(--color-text)]">
       <Toaster
         position="bottom-center"
         toastOptions={{
-          duration: 4000,
+          duration: 3800,
           style: {
-            background: 'rgba(5, 8, 22, 0.92)',
-            color: 'rgba(255, 255, 255, 0.9)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            borderRadius: '12px',
-            fontFamily: 'Inter, sans-serif',
+            background: 'rgba(6, 9, 18, 0.94)',
+            color: '#f5f5f7',
+            border: '1px solid rgba(255, 255, 255, 0.12)',
+            borderRadius: '14px',
             fontSize: '0.875rem',
-            backdropFilter: 'blur(12px)',
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
-          },
-          success: {
-            iconTheme: { primary: '#4A7BF7', secondary: '#050816' },
-          },
-          error: {
-            iconTheme: { primary: '#7C6AE8', secondary: '#050816' },
+            backdropFilter: 'blur(14px)',
           },
         }}
       />
 
-      <div className="hidden md:block">
-        <CustomCursor />
-      </div>
+      {!preloaderDone && <Preloader onComplete={() => setPreloaderDone(true)} />}
 
-      {!loading && <GlobalCosmicEnvironment />}
+      <CustomCursor />
+      <ScrollProgress progress={scrollProgress} />
 
-      <AnimatePresence mode="wait">
-        {loading ? (
-          <Preloader key="preloader" onComplete={() => setLoading(false)} />
-        ) : (
-          <motion.div
-            key="app"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <Navbar />
-            <main className="relative z-[1]">
-              <Hero />
-              <About />
-              <Education />
-              <FeaturedProject />
-              <Skills />
-              <Experience />
-              <Contact />
-            </main>
-            <Footer />
-          </motion.div>
+      <Navbar
+        activeSection={activeId}
+        scrolled={scrollProgress > 0.015}
+        onNavigate={handleNavigate}
+        onOpenContact={() => setContactOpen(true)}
+      />
+
+      <main id="main-content" className="relative z-10">
+        <Hero
+          onExploreProjects={() => handleNavigate('#works')}
+          onScrollNext={() => handleNavigate('#approach')}
+        />
+        <CraftSection onExploreProcess={() => handleNavigate('#process')} />
+        <ProcessSection onOpenContact={() => setContactOpen(true)} />
+        <SelectedWork
+          onOpenPreview={(project, initialIndex = 0) => setPreviewState({ project, initialIndex })}
+        />
+        <MoreWork />
+        <QuoteBand />
+        <About />
+      </main>
+
+      <Footer onOpenContact={() => setContactOpen(true)} onOpenLegal={(tab) => setLegalTab(tab)} />
+
+      <CookieBanner
+        consent={consent}
+        onAccept={() => handleConsent('accepted')}
+        onDecline={() => handleConsent('declined')}
+      />
+
+      <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} />
+
+      <LegalModal
+        tab={legalTab}
+        onChangeTab={(tab) => setLegalTab(tab)}
+        onClose={() => setLegalTab(null)}
+        onResetConsent={handleResetConsent}
+      />
+
+      <AnimatePresence>
+        {previewState && (
+          <Suspense fallback={null}>
+            <Lightbox
+              key={`${previewState.project.id}-${previewState.initialIndex}`}
+              project={previewState.project}
+              initialIndex={previewState.initialIndex}
+              onClose={() => setPreviewState(null)}
+            />
+          </Suspense>
         )}
       </AnimatePresence>
-    </CosmicAtmosphereProvider>
+    </div>
   );
 }

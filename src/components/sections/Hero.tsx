@@ -1,128 +1,215 @@
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, ChevronDown } from 'lucide-react';
-import { personalInfo } from '../../data/personal';
+import { ArrowDown, ArrowUpRight, Sparkles } from 'lucide-react';
+import { personalInfo, selectedWorkSection } from '../../data/content';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import HeroPortrait from './HeroPortrait';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import CosmicErrorBoundary from '../background/CosmicErrorBoundary';
+import MagneticButton from '../ui/MagneticButton';
+import ProjectPreviewFrame from '../ui/ProjectPreviewFrame';
 
-function scrollTo(id: string) {
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+const CosmicHeroCanvas = lazy(() => import('../background/CosmicHeroCanvas'));
+
+interface HeroProps {
+  onExploreProjects: () => void;
+  onScrollNext: () => void;
 }
 
-const easeOutExpo = [0.22, 1, 0.36, 1] as const;
+function supportsWebGL(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const canvas = document.createElement('canvas');
+    return Boolean(
+      window.WebGLRenderingContext &&
+      (canvas.getContext('webgl2') ||
+        canvas.getContext('webgl') ||
+        canvas.getContext('experimental-webgl')),
+    );
+  } catch {
+    return false;
+  }
+}
 
-export default function Hero() {
+export default function Hero({ onExploreProjects, onScrollNext }: HeroProps) {
+  const sectionRef = useRef<HTMLElement>(null);
   const reducedMotion = useReducedMotion();
+  const isSmallViewport = useMediaQuery('(max-width: 639px)');
+  const [heroVisible, setHeroVisible] = useState(true);
+  const [webglReady] = useState(supportsWebGL);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setHeroVisible(entry.isIntersecting);
+      },
+      { threshold: 0.05 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const marqueeFrames = useMemo(() => {
+    const frames = selectedWorkSection.projects.flatMap((p) =>
+      p.previews.map((frame) => ({ frame, projectTitle: p.title })),
+    );
+    return [...frames, ...frames];
+  }, []);
+
+  const reverseFrames = useMemo(() => {
+    const frames = [...selectedWorkSection.projects]
+      .reverse()
+      .flatMap((p) => [...p.previews].reverse().map((frame) => ({ frame, projectTitle: p.title })));
+    return [...frames, ...frames];
+  }, []);
+
+  const enableWebGL = webglReady && !reducedMotion && !isSmallViewport;
 
   return (
     <section
-      id="home"
-      className="relative min-h-[100dvh] flex flex-col justify-between overflow-x-clip"
+      id="intro"
+      ref={sectionRef}
+      aria-label="Introduction"
+      className="relative flex min-h-[100dvh] flex-col justify-between overflow-hidden pt-24 pb-8 sm:pt-28"
     >
-      <div className="w-full max-w-[68rem] mx-auto px-6 sm:px-8 flex-1 flex items-center pt-24 pb-8 md:pt-28 md:pb-10">
-        <div className="w-full grid grid-cols-1 md:grid-cols-[minmax(0,55%)_minmax(0,45%)] items-center gap-12 md:gap-8 lg:gap-12 xl:gap-16">
-          <div className="text-left">
-            <motion.div
-              className="flex items-center gap-3 mb-4 md:mb-5"
-              initial={reducedMotion ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.08, ease: easeOutExpo }}
-            >
-              <span
-                className="h-px w-6 bg-gradient-to-r from-cosmic-blue/85 to-cosmic-violet/40"
-                aria-hidden="true"
-              />
-              <p className="font-secondary text-[11px] tracking-[0.28em] uppercase text-white/50">
-                HI, I&apos;M
-              </p>
-            </motion.div>
+      {/* Static ambient cosmic gradient fallback (always rendered underneath) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-20 cosmic-nebula-bg"
+      />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-20 cosmic-grain" />
 
-            <div className="relative mb-3.5 md:mb-4">
-              <motion.div
-                className="hero-name-glow"
-                aria-hidden="true"
-                initial={reducedMotion ? false : { opacity: 0, scale: 0.94 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.8, delay: 0.14, ease: easeOutExpo }}
-              />
-              <motion.h1
-                className="hero-name font-heading font-medium leading-[1.06] tracking-[-0.03em]"
-                initial={reducedMotion ? false : { opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.75, delay: 0.16, ease: easeOutExpo }}
+      {/* Lazy-mounted Three.js WebGL backdrop */}
+      {enableWebGL && (
+        <CosmicErrorBoundary>
+          <Suspense fallback={null}>
+            <CosmicHeroCanvas active={heroVisible} />
+          </Suspense>
+        </CosmicErrorBoundary>
+      )}
+
+      {/* Tilted dual-row infinite project thumbnail marquee behind content */}
+      <div
+        aria-hidden="true"
+        className="marquee-wrapper pointer-events-none absolute inset-x-0 top-[48%] -z-10 -translate-y-1/2 overflow-hidden opacity-[0.26] sm:opacity-[0.32]"
+        style={{
+          maskImage: 'radial-gradient(ellipse 85% 75% at 50% 50%, black 35%, transparent 90%)',
+          WebkitMaskImage:
+            'radial-gradient(ellipse 85% 75% at 50% 50%, black 35%, transparent 90%)',
+        }}
+      >
+        <div className="space-y-4 -rotate-3 scale-105">
+          <div className="marquee-track-left gap-4">
+            {marqueeFrames.map((item, i) => (
+              <div
+                key={`row1-${item.frame.id}-${i}`}
+                className="h-32 w-56 shrink-0 sm:h-36 sm:w-64"
               >
-                <span className="hero-name-text">{personalInfo.fullName}</span>
-              </motion.h1>
-            </div>
-
-            <motion.p
-              className="font-secondary text-[0.875rem] sm:text-[0.95rem] lg:text-[1.025rem] font-normal tracking-[0.03em] text-white/75 mb-4 md:mb-5"
-              initial={reducedMotion ? false : { opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.68, delay: 0.28, ease: easeOutExpo }}
-            >
-              {personalInfo.tagline}
-            </motion.p>
-
-            <motion.p
-              className="font-body text-white/[0.54] text-[0.9rem] sm:text-[0.9375rem] lg:text-[0.975rem] leading-[1.7] max-w-[31rem] mb-7 md:mb-9"
-              initial={reducedMotion ? false : { opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.68, delay: 0.38, ease: easeOutExpo }}
-            >
-              {personalInfo.description}
-            </motion.p>
-
-            <motion.div
-              className="flex flex-wrap items-center gap-3.5"
-              initial={reducedMotion ? false : { opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.68, delay: 0.48, ease: easeOutExpo }}
-            >
-              <motion.button
-                className="btn-primary group text-white gap-2"
-                whileHover={reducedMotion ? undefined : { y: -2, scale: 1.015 }}
-                whileTap={reducedMotion ? undefined : { scale: 0.985 }}
-                transition={{ duration: 0.22, ease: easeOutExpo }}
-                onClick={() => scrollTo('project')}
-              >
-                View Projects
-                <ArrowRight
-                  size={14}
-                  className="transition-transform duration-300 group-hover:translate-x-0.5"
-                />
-              </motion.button>
-              <motion.button
-                className="btn-outline"
-                whileHover={reducedMotion ? undefined : { y: -2, scale: 1.015 }}
-                whileTap={reducedMotion ? undefined : { scale: 0.985 }}
-                transition={{ duration: 0.22, ease: easeOutExpo }}
-                onClick={() => scrollTo('contact')}
-              >
-                Contact
-              </motion.button>
-            </motion.div>
+                <ProjectPreviewFrame frame={item.frame} projectTitle={item.projectTitle} compact />
+              </div>
+            ))}
           </div>
 
-          <div className="flex justify-center md:justify-end">
-            <HeroPortrait reducedMotion={reducedMotion} />
+          <div className="marquee-track-right gap-4">
+            {reverseFrames.map((item, i) => (
+              <div
+                key={`row2-${item.frame.id}-${i}`}
+                className="h-32 w-56 shrink-0 sm:h-36 sm:w-64"
+              >
+                <ProjectPreviewFrame frame={item.frame} projectTitle={item.projectTitle} compact />
+              </div>
+            ))}
           </div>
         </div>
       </div>
 
-      <motion.button
-        className="mx-auto mb-6 md:mb-8 flex flex-col items-center gap-1.5 text-white/25 hover:text-white/50 transition-colors"
-        animate={reducedMotion ? undefined : { y: [0, 5, 0] }}
-        transition={
-          reducedMotion
-            ? undefined
-            : { duration: 4, repeat: Infinity, ease: 'easeInOut' }
-        }
-        onClick={() => scrollTo('about')}
-        aria-label="Scroll to about"
-      >
-        <span className="font-secondary text-[9px] tracking-[0.3em] uppercase">Scroll</span>
-        <ChevronDown size={13} />
-      </motion.button>
+      {/* Main Hero Foreground */}
+      <div className="container-shell relative z-10 my-auto flex flex-col items-start py-10 sm:py-14">
+        {/* Greeting moment */}
+        <motion.div
+          initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          className="mb-6 inline-flex items-center gap-2.5 rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-1.5 backdrop-blur-md"
+        >
+          <motion.span
+            animate={reducedMotion ? undefined : { rotate: [0, 14, -8, 0] }}
+            transition={{ duration: 3.2, repeat: Infinity, repeatDelay: 2.5 }}
+            className="text-accent"
+            aria-hidden="true"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+          </motion.span>
+          <span className="text-xs font-medium text-white/85">{personalInfo.greetingLine}</span>
+        </motion.div>
+
+        {/* Eyebrow */}
+        <p className="eyebrow-label mb-4">
+          <span className="h-px w-6 bg-accent/70" aria-hidden="true" />
+          <span>{personalInfo.fullName}</span>
+          <span className="text-white/35" aria-hidden="true">
+            ·
+          </span>
+          <span className="text-white/65">{personalInfo.heroEyebrow}</span>
+        </p>
+
+        {/* Huge 3-word uppercase display headline */}
+        <h1
+          className="font-display font-bold uppercase leading-[0.94] tracking-[-0.04em] text-white"
+          style={{ fontSize: 'var(--text-hero)' }}
+        >
+          {personalInfo.heroHeadline.map((word, idx) => (
+            <span key={word} className={`block ${idx === 1 ? 'text-accent' : 'text-white'}`}>
+              {word}
+            </span>
+          ))}
+        </h1>
+
+        {/* One-line subtext */}
+        <p className="mt-6 max-w-2xl text-base leading-relaxed text-[var(--color-text-secondary)] sm:text-lg">
+          {personalInfo.heroSubtext}
+        </p>
+
+        {/* CTA with magnetic hover */}
+        <div className="mt-8 flex flex-wrap items-center gap-4">
+          <MagneticButton>
+            <button type="button" onClick={onExploreProjects} className="btn-accent">
+              <span>{personalInfo.heroCta}</span>
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </MagneticButton>
+
+          <a
+            href="#approach"
+            onClick={(e) => {
+              e.preventDefault();
+              onScrollNext();
+            }}
+            className="hover-underline font-display text-sm font-medium text-white/75 transition-colors hover:text-white"
+          >
+            How I build
+          </a>
+        </div>
+      </div>
+
+      {/* Scroll Indicator */}
+      <div className="container-shell relative z-10 flex items-center justify-between pt-4">
+        <button
+          type="button"
+          onClick={onScrollNext}
+          className="group inline-flex items-center gap-2.5 text-xs font-display tracking-[0.2em] uppercase text-white/65 transition-colors hover:text-accent"
+        >
+          <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 transition-colors group-hover:border-accent/50">
+            <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+          <span>Scroll to explore</span>
+        </button>
+
+        <span className="hidden text-xs text-white/60 sm:inline">{personalInfo.location}</span>
+      </div>
     </section>
   );
 }

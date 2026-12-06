@@ -5,7 +5,6 @@ import type { ProjectItem } from './data/content';
 import { useLenis, scrollToSection } from './hooks/useLenis';
 import { useReducedMotion } from './hooks/useReducedMotion';
 import { useScrollSpy } from './hooks/useScrollSpy';
-import Preloader from './components/layout/Preloader';
 import ScrollProgress from './components/layout/ScrollProgress';
 import CustomCursor from './components/layout/CustomCursor';
 import Navbar from './components/layout/Navbar';
@@ -46,7 +45,7 @@ export default function App() {
   const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
   const isKnownRoute = pathname === '/' || pathname === '/index.html' || pathname === '/contact';
 
-  const [preloaderDone, setPreloaderDone] = useState(false);
+  const [introComplete, setIntroComplete] = useState(reducedMotion);
   const [contactOpen, setContactOpen] = useState(pathname === '/contact');
   const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
   const [previewState, setPreviewState] = useState<{
@@ -110,8 +109,6 @@ export default function App() {
         }}
       />
 
-      {!preloaderDone && <Preloader onComplete={() => setPreloaderDone(true)} />}
-
       <CustomCursor />
       <ScrollProgress progress={scrollProgress} />
 
@@ -125,7 +122,9 @@ export default function App() {
       <main id="main-content" className="relative z-10">
         <Hero
           onExploreProjects={() => handleNavigate('#works')}
+          onOpenContact={() => setContactOpen(true)}
           onScrollNext={() => handleNavigate('#approach')}
+          onIntroComplete={() => setIntroComplete(true)}
         />
         <CraftSection onExploreProcess={() => handleNavigate('#process')} />
         <ProcessSection onOpenContact={() => setContactOpen(true)} />
@@ -139,11 +138,13 @@ export default function App() {
 
       <Footer onOpenContact={() => setContactOpen(true)} onOpenLegal={(tab) => setLegalTab(tab)} />
 
-      <CookieBanner
-        consent={consent}
-        onAccept={() => handleConsent('accepted')}
-        onDecline={() => handleConsent('declined')}
-      />
+      {introComplete && (
+        <CookieBanner
+          consent={consent}
+          onAccept={() => handleConsent('accepted')}
+          onDecline={() => handleConsent('declined')}
+        />
+      )}
 
       <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} />
 

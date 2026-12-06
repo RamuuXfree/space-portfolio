@@ -21,12 +21,12 @@ export default function SplitText({ text, className = '', delay = 0 }: SplitText
         <span key={`${word}-${index}`} className="inline-block overflow-hidden align-bottom">
           <motion.span
             className="inline-block"
-            initial={{ y: '105%', opacity: 0 }}
+            initial={{ y: '65%', opacity: 0 }}
             whileInView={{ y: '0%', opacity: 1 }}
-            viewport={{ once: true, amount: 0.4 }}
+            viewport={{ once: true, amount: 'some' }}
             transition={{
-              duration: 0.58,
-              delay: delay + index * 0.045,
+              duration: 0.52,
+              delay: delay + index * 0.04,
               ease: [0.22, 1, 0.36, 1],
             }}
           >

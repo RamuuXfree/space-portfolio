@@ -86,22 +86,22 @@ function OrbitalCore({ pointer }: { pointer: React.MutableRefObject<PointerRef> 
   });
 
   return (
-    <group ref={groupRef} position={[2.4, 0.25, -1.8]}>
+    <group ref={groupRef} position={[2.2, 0.15, -1.7]}>
       <mesh>
-        <icosahedronGeometry args={[1.65, 1]} />
+        <icosahedronGeometry args={[1.75, 1]} />
         <meshStandardMaterial
           color="#38bdf8"
           emissive="#0ea5e9"
-          emissiveIntensity={0.35}
+          emissiveIntensity={0.42}
           wireframe
           transparent
-          opacity={0.28}
+          opacity={0.34}
         />
       </mesh>
 
       <mesh ref={ringRef} rotation={[Math.PI / 2.6, 0.35, 0]}>
-        <torusGeometry args={[2.35, 0.012, 12, 96]} />
-        <meshBasicMaterial color="#6366f1" transparent opacity={0.36} />
+        <torusGeometry args={[2.45, 0.014, 12, 96]} />
+        <meshBasicMaterial color="#6366f1" transparent opacity={0.42} />
       </mesh>
     </group>
   );

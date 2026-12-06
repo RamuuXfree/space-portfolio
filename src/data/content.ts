@@ -110,24 +110,41 @@ export const siteMeta = {
   ogImage: '/og-image.png',
 };
 
+export const introSequence = {
+  namasteEmoji: '🙏',
+  namasteText: 'Namaste! Welcome to My Creative Universe',
+  brandName: 'CRAFTORA',
+  brandTagline: 'Where Creativity Meets Technology.',
+};
+
 export const personalInfo = {
   firstName: 'Ramoo',
   fullName: 'Ramoo Kachhee',
   initials: 'RK',
   role: 'AI/ML Student & Full Stack Developer',
+  heroSubtitle: 'AI/ML Student | Full Stack Developer',
   location: 'Bhopal, Madhya Pradesh, India',
+  affiliation: 'SIRT — B.Tech AI & ML',
   email: 'ramookachhee@gmail.com',
   availability: {
     available: true,
     label: 'Available for Work',
   },
   greeting: 'Namaste',
-  greetingLine: 'Namaste — glad you stopped by my corner of the cosmos.',
-  heroEyebrow: 'AI/ML STUDENT & FULL STACK DEVELOPER',
-  heroHeadline: ['THINK.', 'BUILD.', 'REFINE.'] as const,
-  heroSubtext:
-    'Designing clarity into learning platforms, community systems, and full-stack web experiences.',
-  heroCta: 'Explore Projects',
+  heroGreeting: "Hello, I'm Ramoo Kachhee",
+  heroDescription:
+    'I love transforming creative ideas into meaningful digital experiences through technology, intelligent systems, and modern web development.',
+  heroInterests: [
+    'React',
+    'Next.js',
+    'TypeScript',
+    'Tailwind CSS',
+    'Node.js',
+    'MongoDB',
+    'AI & Machine Learning',
+  ],
+  heroPrimaryCta: 'Explore My Projects',
+  heroSecondaryCta: "Let's Connect",
   shortBio:
     'A developer focused on building meaningful products, contributing to real-world software, and continuously improving through hands-on development experience.',
   aboutBio: [

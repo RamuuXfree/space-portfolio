@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowDown,
@@ -10,34 +10,16 @@ import {
 } from 'lucide-react';
 import { introSequence, personalInfo } from '../../data/content';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
-import CosmicErrorBoundary from '../background/CosmicErrorBoundary';
+import OrbitingProjectCards from '../background/OrbitingProjectCards';
 import MagneticButton from '../ui/MagneticButton';
 
-const CosmicHeroCanvas = lazy(() => import('../background/CosmicHeroCanvas'));
-
-type IntroStage = 'namaste' | 'craftora' | 'profile';
+type IntroStage = 'namaste' | 'profile';
 
 interface HeroProps {
   onExploreProjects: () => void;
   onOpenContact: () => void;
   onScrollNext: () => void;
   onIntroComplete?: () => void;
-}
-
-function supportsWebGL(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    const canvas = document.createElement('canvas');
-    return Boolean(
-      window.WebGLRenderingContext &&
-      (canvas.getContext('webgl2') ||
-        canvas.getContext('webgl') ||
-        canvas.getContext('experimental-webgl')),
-    );
-  } catch {
-    return false;
-  }
 }
 
 export default function Hero({
@@ -48,9 +30,7 @@ export default function Hero({
 }: HeroProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const reducedMotion = useReducedMotion();
-  const isSmallViewport = useMediaQuery('(max-width: 639px)');
   const [heroVisible, setHeroVisible] = useState(true);
-  const [webglReady] = useState(supportsWebGL);
   const [stage, setStage] = useState<IntroStage>(() => (reducedMotion ? 'profile' : 'namaste'));
 
   useEffect(() => {
@@ -71,10 +51,9 @@ export default function Hero({
   useEffect(() => {
     if (reducedMotion || stage === 'profile') return;
 
-    const duration = stage === 'namaste' ? 1400 : 1500;
     const timer = window.setTimeout(() => {
-      setStage((current) => (current === 'namaste' ? 'craftora' : 'profile'));
-    }, duration);
+      setStage('profile');
+    }, 1450);
 
     return () => window.clearTimeout(timer);
   }, [stage, reducedMotion]);
@@ -86,7 +65,6 @@ export default function Hero({
       onIntroComplete?.();
     }
   }, [effectiveStage, onIntroComplete]);
-  const enableWebGL = webglReady && !reducedMotion && !isSmallViewport;
 
   return (
     <section
@@ -95,25 +73,18 @@ export default function Hero({
       aria-label="Introduction"
       className="relative flex min-h-[100dvh] flex-col justify-between overflow-hidden pt-24 pb-8 sm:pt-28"
     >
-      {/* Existing dark space/nebula gradient & grain */}
+      {/* Clean dark deep-space gradient backdrop (no stars or particles) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-20 cosmic-nebula-bg"
       />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-20 cosmic-grain" />
 
-      {/* Existing Three.js glowing wireframe planet, purple ring, and drifting starfield */}
-      {enableWebGL && (
-        <CosmicErrorBoundary>
-          <Suspense fallback={null}>
-            <CosmicHeroCanvas active={heroVisible} />
-          </Suspense>
-        </CosmicErrorBoundary>
-      )}
+      {/* 3D Orbiting Project Cards Showcase */}
+      <OrbitingProjectCards active={heroVisible} />
 
       {/* Centered Single Premium Glassmorphism Container */}
       <div className="container-shell relative z-10 my-auto flex items-center justify-center py-4 sm:py-8">
-        <div className="relative w-full max-w-5xl overflow-hidden rounded-[28px] border border-white/15 bg-[#060913]/60 p-6 shadow-[0_24px_80px_rgba(0,0,0,0.68),0_0_64px_rgba(56,189,248,0.12),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-xl sm:p-10 lg:p-12">
+        <div className="relative w-full max-w-5xl overflow-hidden rounded-[28px] border border-white/15 bg-[#060913]/72 p-6 shadow-[0_24px_80px_rgba(0,0,0,0.72),0_0_64px_rgba(56,189,248,0.14),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-xl sm:p-10 lg:p-12">
           {/* Subtle top-edge cyan rim glow */}
           <div
             aria-hidden="true"
@@ -128,24 +99,24 @@ export default function Hero({
             className="pointer-events-none absolute -bottom-28 left-12 h-56 w-56 rounded-full bg-accent-indigo/10 blur-3xl"
           />
 
-          {/* Keep accessible h1 present during opening intro stages */}
+          {/* Keep accessible h1 present during Namaste intro stage */}
           {effectiveStage !== 'profile' && <h1 className="sr-only">{personalInfo.heroGreeting}</h1>}
 
           <div className="relative z-10 flex min-h-[380px] flex-col justify-center sm:min-h-[420px]">
             <AnimatePresence mode="wait">
-              {/* Stage 1: Namaste Greeting */}
+              {/* Opening Intro Stage: Namaste only */}
               {effectiveStage === 'namaste' && (
                 <motion.div
                   key="stage-namaste"
-                  initial={{ opacity: 0, scale: 0.94 }}
+                  initial={{ opacity: 0, scale: 0.92 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 1.03, filter: 'blur(6px)' }}
+                  exit={{ opacity: 0, scale: 1.04, filter: 'blur(6px)' }}
                   transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex flex-col items-center justify-center py-10 text-center"
+                  className="flex flex-col items-center justify-center py-12 text-center"
                 >
                   <motion.div
                     initial={{ scale: 0.85, opacity: 0 }}
-                    animate={{ scale: [0.95, 1.04, 1], opacity: 1 }}
+                    animate={{ scale: [0.94, 1.04, 1], opacity: 1 }}
                     transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
                     className="relative mb-6 flex h-20 w-20 items-center justify-center rounded-full border border-accent/35 bg-accent/10 shadow-[0_0_48px_rgba(56,189,248,0.3)] sm:h-24 sm:w-24"
                   >
@@ -163,49 +134,15 @@ export default function Hero({
                   </motion.div>
 
                   <p
-                    className="max-w-xl font-display font-semibold tracking-tight text-white"
-                    style={{ fontSize: 'var(--text-2xl)' }}
+                    className="font-display font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-sky-200 to-accent drop-shadow-[0_0_28px_rgba(56,189,248,0.35)]"
+                    style={{ fontSize: 'clamp(2.25rem, 5vw, 4rem)' }}
                   >
                     {introSequence.namasteText}
                   </p>
                 </motion.div>
               )}
 
-              {/* Stage 2: CRAFTORA Brand Introduction */}
-              {effectiveStage === 'craftora' && (
-                <motion.div
-                  key="stage-craftora"
-                  initial={{ opacity: 0, scale: 0.96, y: 12 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12, filter: 'blur(6px)' }}
-                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex flex-col items-center justify-center py-10 text-center"
-                >
-                  <span className="mb-3 font-display text-[11px] font-medium tracking-[0.35em] uppercase text-accent">
-                    Introducing
-                  </span>
-
-                  <p
-                    className="font-display font-bold uppercase tracking-[0.22em] text-transparent bg-clip-text bg-gradient-to-r from-white via-sky-200 to-accent drop-shadow-[0_0_32px_rgba(56,189,248,0.4)]"
-                    style={{ fontSize: 'clamp(2.5rem, 6vw, 4.75rem)' }}
-                  >
-                    {introSequence.brandName}
-                  </p>
-
-                  <motion.div
-                    initial={{ scaleX: 0 }}
-                    animate={{ scaleX: 1 }}
-                    transition={{ duration: 0.65, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-                    className="my-5 h-px w-32 origin-center bg-gradient-to-r from-transparent via-accent to-transparent"
-                  />
-
-                  <p className="font-display text-base font-medium tracking-wide text-white/85 sm:text-xl">
-                    {introSequence.brandTagline}
-                  </p>
-                </motion.div>
-              )}
-
-              {/* Stage 3: Personal Profile Hero */}
+              {/* Personal Profile Hero */}
               {effectiveStage === 'profile' && (
                 <motion.div
                   key="stage-profile"
@@ -247,13 +184,8 @@ export default function Hero({
 
                   {/* Personal Details & CTAs */}
                   <div className="text-center lg:col-span-7 lg:text-left">
-                    <div className="flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
-                      <span className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 font-display text-[11px] font-semibold tracking-[0.2em] uppercase text-accent">
-                        <span aria-hidden="true">{introSequence.namasteEmoji}</span>
-                        <span>{introSequence.brandName}</span>
-                      </span>
-
-                      {!reducedMotion && (
+                    {!reducedMotion && (
+                      <div className="mb-3 flex justify-center lg:justify-start">
                         <button
                           type="button"
                           onClick={() => setStage('namaste')}
@@ -262,11 +194,11 @@ export default function Hero({
                           <RotateCcw className="h-3 w-3" aria-hidden="true" />
                           <span>Replay intro</span>
                         </button>
-                      )}
-                    </div>
+                      </div>
+                    )}
 
                     <h1
-                      className="mt-4 font-display font-bold leading-[1.06] tracking-tight text-white"
+                      className="font-display font-bold leading-[1.06] tracking-tight text-white"
                       style={{ fontSize: 'clamp(2rem, 1.3rem + 2.6vw, 3.35rem)' }}
                     >
                       Hello, I&apos;m{' '}
@@ -279,7 +211,7 @@ export default function Hero({
                       {personalInfo.heroSubtitle}
                     </p>
 
-                    <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[var(--color-text-secondary)] sm:text-base mx-auto lg:mx-0">
+                    <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[var(--color-text-secondary)] sm:text-base lg:mx-0">
                       {personalInfo.heroDescription}
                     </p>
 
@@ -333,23 +265,9 @@ export default function Hero({
               )}
             </AnimatePresence>
 
-            {/* Skip Intro & Stage Progress Pill during Namaste / Craftora */}
+            {/* Skip Intro during Namaste stage */}
             {effectiveStage !== 'profile' && (
-              <div className="mt-6 flex items-center justify-between border-t border-white/[0.08] pt-4 text-xs text-white/55">
-                <div className="flex items-center gap-2" aria-hidden="true">
-                  <span
-                    className={`h-1.5 rounded-full transition-all duration-300 ${
-                      effectiveStage === 'namaste' ? 'w-6 bg-accent' : 'w-2 bg-white/30'
-                    }`}
-                  />
-                  <span
-                    className={`h-1.5 rounded-full transition-all duration-300 ${
-                      effectiveStage === 'craftora' ? 'w-6 bg-accent' : 'w-2 bg-white/30'
-                    }`}
-                  />
-                  <span className="h-1.5 w-2 rounded-full bg-white/20" />
-                </div>
-
+              <div className="mt-6 flex items-center justify-end border-t border-white/[0.08] pt-4 text-xs text-white/55">
                 <button
                   type="button"
                   onClick={() => setStage('profile')}

@@ -112,9 +112,7 @@ export const siteMeta = {
 
 export const introSequence = {
   namasteEmoji: '🙏',
-  namasteText: 'Namaste! Welcome to My Creative Universe',
-  brandName: 'CRAFTORA',
-  brandTagline: 'Where Creativity Meets Technology.',
+  namasteText: 'Namaste',
 };
 
 export const personalInfo = {

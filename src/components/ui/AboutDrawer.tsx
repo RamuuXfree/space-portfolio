@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ExternalLink, FileText, GraduationCap, MapPin, Sparkles, X } from 'lucide-react';
-import { educationEntries, experienceEntries, personalInfo, skillGroups } from '../../data/content';
+import { ExternalLink, FileText, Sparkles, X } from 'lucide-react';
+import { experienceEntries, personalInfo, skillGroups } from '../../data/content';
 
 interface AboutDrawerProps {
   open: boolean;
@@ -30,7 +31,9 @@ export default function AboutDrawer({ open, onClose }: AboutDrawerProps) {
     };
   }, [open, onClose]);
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -136,45 +139,6 @@ export default function AboutDrawer({ open, onClose }: AboutDrawerProps) {
                 </div>
               </section>
 
-              {/* Education */}
-              <section aria-labelledby="drawer-education">
-                <div className="flex items-center gap-2 text-accent">
-                  <GraduationCap className="h-4 w-4" aria-hidden="true" />
-                  <h4
-                    id="drawer-education"
-                    className="font-display text-xs font-semibold tracking-[0.2em] uppercase"
-                  >
-                    Education
-                  </h4>
-                </div>
-
-                <div className="mt-4 space-y-3">
-                  {educationEntries.map((edu) => (
-                    <div
-                      key={edu.id}
-                      className="rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:p-5"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-display text-xs font-medium text-accent">
-                          {edu.period}
-                        </span>
-                        <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-0.5 text-[10px] uppercase tracking-wider text-white/70">
-                          {edu.status}
-                        </span>
-                      </div>
-                      <h5 className="mt-2 font-display text-base font-semibold text-white">
-                        {edu.institution}
-                      </h5>
-                      <p className="mt-1 text-sm text-white/75">{edu.qualification}</p>
-                      <p className="mt-1.5 flex items-center gap-1.5 text-xs text-white/50">
-                        <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{edu.location}</span>
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
               {/* Skills Matrix */}
               <section aria-labelledby="drawer-skills">
                 <h4
@@ -225,6 +189,7 @@ export default function AboutDrawer({ open, onClose }: AboutDrawerProps) {
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

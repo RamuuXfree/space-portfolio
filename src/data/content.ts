@@ -24,14 +24,6 @@ export interface CraftCardItem {
   ctaLabel: string;
 }
 
-export interface ProcessStepItem {
-  number: string;
-  label: string;
-  title: string;
-  description: string;
-  deliverable: string;
-}
-
 export interface ProjectPreviewFrame {
   id: string;
   title: string;
@@ -254,48 +246,11 @@ export const craftSection = {
   ] satisfies CraftCardItem[],
 };
 
-export const processSection = {
-  eyebrow: 'HOW I WORK',
-  title: 'A disciplined path from ambiguity to shipped software',
-  subtitle:
-    'Every project — whether a collaborative education platform or a full-stack web app — follows four deliberate stages.',
-  steps: [
-    {
-      number: '01',
-      label: 'UNDERSTAND',
-      title: 'Map the real user need first',
-      description:
-        'Before touching components or schemas, I break down who the product serves — students navigating semester syllabi, customers booking local services, or faculty managing student records.',
-      deliverable: 'Clear user journeys, edge-case notes, and scoped priorities',
-    },
-    {
-      number: '02',
-      label: 'ARCHITECT',
-      title: 'Structure data, roles, and layout',
-      description:
-        'I design clean component hierarchies, multi-role permissions, and wireframe flows in Figma and TypeScript so the codebase stays calm and predictable as features expand.',
-      deliverable: 'Typed data models, UI hierarchy, and responsive layout plan',
-    },
-    {
-      number: '03',
-      label: 'BUILD',
-      title: 'Ship focused, reviewable increments',
-      description:
-        'Using React, Next.js, Tailwind CSS, and Node.js, I implement core features in clean pull requests — pairing responsive layouts with real-time APIs and accessible controls.',
-      deliverable: 'Production-ready PRs, clean commits, and tested flows',
-    },
-    {
-      number: '04',
-      label: 'HAND OVER',
-      title: 'Refine, optimize, and deploy',
-      description:
-        'I audit contrast, keyboard navigation, bundle weight, and mobile responsiveness, then ship to Vercel with clear documentation so teammates can build on top effortlessly.',
-      deliverable: 'Deployed live app, performance polish, and clear README',
-    },
-  ] satisfies ProcessStepItem[],
-  pullQuote:
-    'Good development is grounded in contribution — clear architecture and thoughtful interfaces that earn trust through consistency.',
-  ctaLabel: 'Explore how I work',
+export const educationSection = {
+  eyebrow: 'MY EDUCATION',
+  title: 'Building My Foundation in Technology',
+  intro:
+    'Pursuing a B.Tech in Artificial Intelligence & Machine Learning at SIRT Bhopal after completing my higher secondary PCM studies at Royal Public School — pairing academic foundations with hands-on full-stack engineering and open-source collaboration.',
 };
 
 export const selectedWorkSection = {

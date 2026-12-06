@@ -12,7 +12,7 @@ import Footer, { type LegalTab } from './components/layout/Footer';
 import CookieBanner, { type ConsentState } from './components/layout/CookieBanner';
 import Hero from './components/sections/Hero';
 import CraftSection from './components/sections/CraftSection';
-import ProcessSection from './components/sections/ProcessSection';
+import EducationSection from './components/sections/EducationSection';
 import SelectedWork from './components/sections/SelectedWork';
 import MoreWork from './components/sections/MoreWork';
 import QuoteBand from './components/sections/QuoteBand';
@@ -126,8 +126,8 @@ export default function App() {
           onScrollNext={() => handleNavigate('#approach')}
           onIntroComplete={() => setIntroComplete(true)}
         />
-        <CraftSection onExploreProcess={() => handleNavigate('#process')} />
-        <ProcessSection onOpenContact={() => setContactOpen(true)} />
+        <CraftSection onExploreProcess={() => handleNavigate('#works')} />
+        <EducationSection />
         <SelectedWork
           onOpenPreview={(project, initialIndex = 0) => setPreviewState({ project, initialIndex })}
         />

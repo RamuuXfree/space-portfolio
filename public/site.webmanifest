@@ -4,8 +4,8 @@
   "description": "AI/ML Student & Full Stack Developer portfolio featuring HyperLearningTech, Local Sathi, and thoughtful web architecture.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#020305",
-  "theme_color": "#020305",
+  "background_color": "#103d47",
+  "theme_color": "#103d47",
   "icons": [
     {
       "src": "/favicon-32x32.png",

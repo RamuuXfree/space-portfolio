@@ -98,7 +98,7 @@ export const siteMeta = {
   title: 'Ramoo Kachhee — AI/ML Student & Full Stack Developer',
   description:
     'Portfolio of Ramoo Kachhee — AI/ML student at SIRT Bhopal and full-stack developer collaborating on HyperLearningTech, Local Sathi, and thoughtful web systems.',
-  themeColor: '#020305',
+  themeColor: '#103D47',
   ogImage: '/og-image.png',
 };
 

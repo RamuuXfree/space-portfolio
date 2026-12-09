@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, Map as MapIcon, Navigation } from 'lucide-react';
+import { ArrowUpRight, Map as MapIcon } from 'lucide-react';
 import {
   educationEntries,
   experienceEntries,
@@ -9,8 +9,10 @@ import {
   socialLinks,
 } from './data/content';
 import { stops, social } from './data/chart';
-import { Compass, Island } from './components/ChartArt';
+import { Compass } from './components/ChartArt';
+import { Ocean, VoyageMap } from './components/Voyage';
 import ContactForm from './components/ContactForm';
+import SeaSurface from './components/SeaSurface';
 import PortfolioNotes from './components/PortfolioNotes';
 
 const projects = [
@@ -22,68 +24,17 @@ const aliases: Record<string, string[]> = {
   skills: ['approach', 'drawer-skills'],
   projects: ['works', 'more-work', 'project'],
 };
-function firstVoyage() {
-  try {
-    const first =
-      !sessionStorage.getItem('chart-opened') && !location.hash && location.pathname === '/';
-    sessionStorage.setItem('chart-opened', '1');
-    return first;
-  } catch {
-    return false;
-  }
-}
-const opening = firstVoyage();
-
-function Chart() {
-  return (
-    <nav id="map" className="chart" aria-labelledby="chart-title">
-      <div className="chart-heading">
-        <div>
-          <small>Portfolio chart</small>
-          <h2 id="chart-title">Explore the map</h2>
-        </div>
-        <div className="north">
-          <span>N</span>
-          <Compass size={56} />
-        </div>
-      </div>
-      <div className="plot">
-        <svg
-          className="course"
-          viewBox="0 0 1200 192"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path
-            pathLength="1"
-            d="M100 92 C180 100 225 45 300 54 S420 98 500 92 S625 45 700 54 S820 100 900 92 S1025 45 1100 54"
-          />
-        </svg>
-        <ol>
-          {stops.map((stop, i) => (
-            <li key={stop.id}>
-              <a href={'#' + stop.id}>
-                <Island index={i} />
-                <span className="stop-title">
-                  <em>{String(i + 1).padStart(2, '0')}</em>
-                  {stop.label}
-                </span>
-                <span className="preview">{stop.preview}</span>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <div className="map-key">
-        <span className="sample" /> Voyage route <span className="cross">×</span> Final port
-      </div>
-    </nav>
-  );
-}
-
 function ProjectList() {
   return projects.map((p, i) => (
     <article className="project" id={p.id} key={p.id}>
+      <img
+        className="project-shot"
+        src={`/media/${p.id}.jpg`}
+        width="1280"
+        height="820"
+        loading="lazy"
+        alt={p.title + ' homepage'}
+      />
       <small>
         {p.year} · {p.categories.slice(0, 2).join(' / ')}
       </small>
@@ -120,22 +71,31 @@ function ProjectList() {
 }
 
 function Portfolio() {
-  const [current, setCurrent] = useState('');
+  const [progress, setProgress] = useState(0);
+  const [paused, setPaused] = useState(
+    () => typeof window === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  const current = stops[Math.floor(progress) - 1]?.id;
   useEffect(() => {
     function update() {
-      const id = stops
-        .filter(
-          (s) =>
-            (document.getElementById(s.id)?.getBoundingClientRect().top ?? Infinity) <
-            Math.max(120, innerHeight * 0.3),
-        )
-        .at(-1)?.id;
-      setCurrent(id ?? '');
+      const offset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      let next = 0;
+      for (const [i, s] of stops.entries()) {
+        const section = document.getElementById(s.id)!;
+        const top = section.getBoundingClientRect().top - offset;
+        const travel = parseFloat(getComputedStyle(section).marginTop);
+        if (top <= 1) next = i + 1;
+        else if (top < travel) next = i + 1 - top / travel;
+      }
+      setProgress(next);
     }
+    const observer = new ResizeObserver(update);
+    observer.observe(document.body);
     update();
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
     return () => {
+      observer.disconnect();
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
     };
@@ -151,6 +111,7 @@ function Portfolio() {
           loading="lazy"
         />
         <div>
+          <h3>{personalInfo.fullName}</h3>
           {personalInfo.aboutBio.map((p) => (
             <p key={p}>{p}</p>
           ))}
@@ -221,7 +182,8 @@ function Portfolio() {
     ),
   };
   return (
-    <div className={opening ? 'opening' : ''}>
+    <div className="voyage">
+      <SeaSurface paused={paused} />
       <a className="skip" href="#main-content">
         Skip to content
       </a>
@@ -243,39 +205,28 @@ function Portfolio() {
         </div>
       </header>
       <main id="main-content">
-        <div className="waters">
-          <section id="intro" className="hero">
-            <img
-              src="/straw-hat.svg"
-              className="hat"
-              alt="Woven straw hat with a crimson band"
-              width="236"
-              height="131"
-            />
-            <h1>{personalInfo.fullName}</h1>
-            <p>{personalInfo.role}</p>
-            <div className="hero-actions">
-              <a className="button light" href="#map">
-                <Navigation size={15} /> Explore the map
-              </a>
-              <a className="button outline" href="#projects">
-                View projects <ArrowUpRight size={15} />
-              </a>
+        <Ocean paused={paused} setPaused={setPaused} />
+        <div className="journey">
+          <VoyageMap progress={progress} />
+          <div className="log">
+            <div className="mobile-course">
+              <a href="#map">Map ↑</a>
+              <svg className="mini-chart" aria-hidden="true" viewBox="0 0 130 80">
+                <use href="#voyage-geography" />
+              </svg>
+              <span>{stops[Math.min(5, Math.max(0, Math.ceil(progress) - 1))].label}</span>
             </div>
-          </section>
-          <Chart />
-        </div>
-        <div className="log">
-          {stops.map((s, i) => (
-            <section key={s.id} id={s.id} className="entry">
-              {aliases[s.id]?.map((a) => (
-                <span className="alias" id={a} key={a} />
-              ))}
-              <small className="marker">{i === 5 ? '×' : String(i + 1).padStart(2, '0')}</small>
-              <h2>{s.label}</h2>
-              {sections[s.id]}
-            </section>
-          ))}
+            {stops.map((s, i) => (
+              <section key={s.id} id={s.id} className="entry" tabIndex={-1}>
+                {aliases[s.id]?.map((a) => (
+                  <span className="alias" id={a} key={a} />
+                ))}
+                <small className="marker">{i === 5 ? '×' : String(i + 1).padStart(2, '0')}</small>
+                <h2>{s.label}</h2>
+                {sections[s.id]}
+              </section>
+            ))}
+          </div>
         </div>
       </main>
       <footer>
@@ -286,7 +237,8 @@ function Portfolio() {
     </div>
   );
 }
-export default function App() {
+export default function App({ readingOnly = false }: { readingOnly?: boolean } = {}) {
+  if (readingOnly) return <Portfolio />;
   if (location.pathname === '/contact' && !location.hash)
     return (
       <main className="standalone">

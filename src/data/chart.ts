@@ -13,10 +13,10 @@ export const social = instagramProfileUrl
   : { ...linkedin, preview: 'Connect with me' };
 
 export const stops = [
-  { id: 'about', label: 'About Me', preview: 'Meet the developer' },
-  { id: 'education', label: 'Education', preview: 'From Satna to Bhopal' },
-  { id: 'skills', label: 'Skills', preview: 'Tools I build with' },
-  { id: 'projects', label: 'Projects', preview: 'Explore three builds' },
-  { id: 'social', label: social.label, preview: social.preview },
-  { id: 'contact', label: 'Contact', preview: 'Get in touch' },
+  { id: 'about', dock: [140, 108], label: 'About Me', preview: 'Meet the developer' },
+  { id: 'education', dock: [363, 157], label: 'Education', preview: 'From Satna to Bhopal' },
+  { id: 'skills', dock: [180, 248], label: 'Skills', preview: 'Tools I build with' },
+  { id: 'projects', dock: [365, 330], label: 'Projects', preview: 'Explore three builds' },
+  { id: 'social', dock: [140, 407], label: social.label, preview: social.preview },
+  { id: 'contact', dock: [342, 478], label: 'Contact', preview: 'Get in touch' },
 ] as const;

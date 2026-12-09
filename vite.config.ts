@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from 'vite';
+import { createServer, defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
 function preloadHeroFontPlugin(): Plugin {
@@ -17,8 +17,40 @@ function preloadHeroFontPlugin(): Plugin {
   };
 }
 
+function readingCopy(): Plugin {
+  return {
+    name: 'static-reading-copy',
+    apply: 'build',
+    enforce: 'post',
+    async transformIndexHtml(html, ctx) {
+      const server = await createServer({
+        configFile: false,
+        server: { middlewareMode: true, hmr: false },
+        appType: 'custom',
+        plugins: [react()],
+      });
+      try {
+        const { default: App } = await server.ssrLoadModule('/src/App.tsx');
+        const { createElement } = await import('react');
+        const { renderToStaticMarkup } = await import('react-dom/server');
+        let markup = renderToStaticMarkup(createElement(App, { readingOnly: true }));
+        const portrait = Object.keys(ctx.bundle ?? {}).find(
+          (key) => key.includes('ramoo-portrait-card') && key.endsWith('.jpg'),
+        );
+        if (portrait)
+          markup = markup.replaceAll('/src/assets/ramoo-portrait-card.jpg', '/' + portrait);
+        return html.replace(
+          '<div id="root"></div>',
+          '<noscript>' + markup + '</noscript><div id="root"></div>',
+        );
+      } finally {
+        await server.close();
+      }
+    },
+  };
+}
 export default defineConfig({
-  plugins: [react(), preloadHeroFontPlugin()],
+  plugins: [react(), preloadHeroFontPlugin(), readingCopy()],
   css: {
     postcss: './postcss.config.js',
   },

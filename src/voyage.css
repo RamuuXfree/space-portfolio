@@ -1,0 +1,646 @@
+html {
+  scroll-padding-top: 74px;
+}
+.voyage header {
+  position: sticky;
+}
+.voyage:has(.greeting) header,
+.voyage:has(.greeting) > .skip {
+  display: none;
+}
+.ocean {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: calc(100svh - 59px);
+  min-height: 410px;
+  background: linear-gradient(155deg, #103357, #326d99 54%, #123e58 79%, #091e37);
+  color: #fff6de;
+  display: grid;
+  align-items: center;
+  padding: 5vw;
+}
+.ocean.greeting {
+  height: 100svh;
+}
+.ocean video {
+  position: absolute;
+  right: 6%;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 89%, transparent);
+  z-index: -1;
+}
+.ocean-copy {
+  max-width: 52%;
+  text-shadow: 0 2px 12px #152937;
+}
+.ocean-copy h1,
+.hello {
+  font: 500 clamp(50px, 6vw, 100px)/1 var(--serif);
+  letter-spacing: -0.055em;
+}
+.ocean-copy p:not(.hello) {
+  margin: 16px 0 22px;
+}
+.ocean-copy .hero-actions {
+  justify-content: flex-start;
+}
+.ocean-copy img {
+  filter: drop-shadow(0 4px 8px #18334d88);
+  width: clamp(140px, 17vw, 240px);
+  height: auto;
+}
+.ocean button {
+  color: white;
+  background: #102e45ca;
+  border: 1px solid #e4dcc477;
+  min-height: 44px;
+  margin-top: 20px;
+}
+.pause {
+  position: absolute;
+  right: 4%;
+  bottom: 4%;
+}
+.journey {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: 4vw;
+  padding: 5vw;
+  background: #f4e7c7;
+}
+.atlas {
+  position: sticky;
+  top: 74px;
+  align-self: start;
+  background:
+    repeating-linear-gradient(1deg, #ad8c4610 0 1px, transparent 1px 4px),
+    linear-gradient(93deg, #e2c894, #f7e7c4 49%, #dac299 50%, #f5e6c4 53%, #ebd6ac);
+  border: 4px double #95845f;
+  padding: 16px;
+  box-shadow: 0 8px 30px #53482924;
+}
+.atlas-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.atlas h2 {
+  font-size: clamp(25px, 3vw, 50px);
+  letter-spacing: -0.055em;
+}
+.geography {
+  width: 100%;
+  max-height: calc(100svh - 215px);
+  display: block;
+}
+.island-name {
+  display: block;
+  font: 600 20px var(--serif);
+  text-align: center;
+  color: var(--ink);
+}
+.island-name.docked {
+  color: var(--red);
+  text-decoration: underline;
+}
+.journey .log {
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+}
+.journey .entry {
+  margin-top: clamp(180px, 34vh, 350px);
+  padding-bottom: 3em;
+}
+.journey .entry:first-of-type {
+  margin-top: 70vh;
+}
+.entry[data-arrived='false'] > :not(.alias) {
+  opacity: 0;
+  pointer-events: none;
+}
+.entry:focus-within > :not(.alias) {
+  opacity: 1;
+  pointer-events: auto;
+}
+.journey .contact-grid {
+  grid-template-columns: 1fr;
+}
+.mobile-course {
+  display: none;
+}
+.journey:after {
+  content: '';
+  height: 12vh;
+}
+.greeting img {
+  animation: tilt 1s ease-out;
+}
+@keyframes tilt {
+  from {
+    transform: rotate(-8deg);
+  }
+}
+@media (max-width: 800px) {
+  html {
+    scroll-padding-top: 123px;
+  }
+  .journey {
+    display: block;
+    padding: 22px 16px;
+  }
+  .atlas {
+    position: relative;
+    top: auto;
+  }
+  .geography {
+    max-height: 65svh;
+  }
+  .journey .log {
+    padding-left: 12px;
+  }
+  .mobile-course {
+    position: sticky;
+    top: 54px;
+    z-index: 3;
+    background: #e9d7ae;
+    border-bottom: 1px solid #9c8562;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 4px 12px;
+    font: 14px var(--mono);
+  }
+  .mobile-course a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .mobile-course progress {
+    width: 25%;
+    accent-color: var(--red);
+  }
+  .journey .entry:first-of-type {
+    margin-top: 30vh;
+  }
+  .ocean {
+    height: calc(100svh - 54px);
+    align-items: start;
+    text-align: center;
+    padding: 5vh 4%;
+  }
+  .ocean video {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    mask-image: none;
+  }
+  .ocean-copy {
+    max-width: none;
+    width: 100%;
+    background: radial-gradient(ellipse, #102f4ebd, transparent 70%);
+    padding: 8px;
+  }
+  .ocean-copy h1,
+  .hello {
+    font-size: clamp(44px, 10vw, 70px);
+  }
+  .ocean-copy img {
+    width: 110px;
+  }
+  .ocean-copy .hero-actions {
+    justify-content: center;
+  }
+  .ocean-copy p:not(.hello) {
+    margin: 6px 0 12px;
+  }
+  .journey:after {
+    display: block;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entry[data-arrived='false'] > :not(.alias) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .greeting img {
+    animation: none;
+  }
+}
+.ocean canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  opacity: 0.7;
+  filter: blur(4px);
+}
+.ocean-copy {
+  background: radial-gradient(ellipse at left, #092439bc, transparent 74%);
+}
+.mini-chart {
+  width: 88px;
+  height: 52px;
+  pointer-events: none;
+}
+.entry[data-arrived='false']:not(:focus-within) > :not(.alias) {
+  visibility: hidden;
+}
+.atlas {
+  background-image:
+    repeating-radial-gradient(
+      ellipse at 5% 72%,
+      transparent 0 27px,
+      #9d875917 28px,
+      transparent 30px 43px
+    ),
+    linear-gradient(93deg, #e2c894, #f7e7c4 49%, #dac299 50%, #f5e6c4 53%, #ebd6ac);
+}
+@media (max-width: 800px) {
+  .ocean canvas {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entry[data-arrived='false']:not(:focus-within) > :not(.alias) {
+    visibility: visible;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .identity .ocean-copy {
+    animation: identity-in 0.45s ease-out;
+  }
+  .greeting .hello {
+    animation: greeting-out 0.32s 2.9s both;
+  }
+  .greeting .ocean-copy img {
+    animation:
+      tilt 1s ease-out,
+      hat-rise 0.32s 2.9s both;
+  }
+  @keyframes identity-in {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+  @keyframes greeting-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes hat-rise {
+    to {
+      transform: translateY(-10px);
+    }
+  }
+  .entry[data-arrived='true'] > h2 {
+    animation: identity-in 0.18s ease-out;
+  }
+}
+.ocean {
+  background: linear-gradient(
+    178deg,
+    #193f68,
+    #347ab2 43%,
+    #a5c9d8 66%,
+    #397895 68%,
+    #0e466c 86%,
+    #092a45
+  );
+}
+.ocean canvas {
+  filter: none;
+  opacity: 0.9;
+}
+.ocean-copy {
+  background: none;
+}
+.ocean-copy:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(ellipse at 24% 52%, #0c2d54b0, transparent 47%);
+}
+@media (max-width: 800px) {
+  .ocean-copy:before {
+    background: linear-gradient(#102e5099, transparent 49%);
+  }
+}
+.atlas:before {
+  content: '';
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  width: 29px;
+  height: 29px;
+  background: linear-gradient(45deg, #b49a6d, #efe0bd 50%, #f4e7c7 52%);
+  box-shadow: -2px 2px 3px #62523640;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .atlas:before {
+      animation: lift linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+    @keyframes lift {
+      from {
+        width: 64px;
+        height: 64px;
+      }
+    }
+    .ocean {
+      animation: leave-sea linear both;
+      animation-timeline: view();
+      animation-range: exit 35% exit 100%;
+    }
+    @keyframes leave-sea {
+      to {
+        opacity: 0.45;
+      }
+    }
+  }
+}
+noscript .entry {
+  margin-top: 32px !important;
+}
+noscript .ocean {
+  height: auto;
+  min-height: 260px;
+}
+noscript .pause,
+noscript .mini-chart,
+noscript form,
+noscript .site-notes label,
+noscript .mobile-course {
+  display: none;
+}
+/* The page shares one stationary horizon and one animated water surface. */
+.voyage {
+  position: relative;
+  isolation: isolate;
+  color: #f9efda;
+}
+.sea-surface {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 78% 50%, #f8dbac72, transparent 34%),
+    linear-gradient(
+      178deg,
+      #163d5c,
+      #427aa0 37%,
+      #91b4bf 54%,
+      #547e88 57%,
+      #205b6a 68%,
+      #0e394b 89%,
+      #092b3b
+    );
+}
+.sea-surface canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.voyage .ocean {
+  background: transparent;
+  animation: none;
+}
+.ocean video {
+  mask-image:
+    linear-gradient(to bottom, #000 83%, transparent),
+    linear-gradient(90deg, transparent, #000 14%, #000 90%, transparent);
+  mask-composite: intersect;
+}
+.voyage header {
+  background: #103746f5;
+}
+.voyage .journey {
+  background: linear-gradient(180deg, transparent, #082e4242 15%, #092d4155 60%, #082c40ab 100%);
+  grid-template-columns: minmax(255px, 0.72fr) minmax(0, 1.65fr);
+  gap: clamp(24px, 4vw, 82px);
+  padding: clamp(20px, 4vw, 74px);
+  padding-bottom: 36px;
+}
+.atlas {
+  color: var(--ink);
+  top: 82px;
+}
+.journey .entry,
+.journey .entry:first-of-type {
+  margin-top: clamp(48px, 9vh, 126px);
+  border: none;
+  padding: clamp(20px, 3vw, 52px);
+  position: relative;
+  min-width: 0;
+}
+.journey .entry:first-of-type {
+  margin-top: 18px;
+}
+.entry > .marker {
+  position: static;
+  display: inline-grid;
+  border: 1px solid #e0cfa0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  margin-bottom: 12px;
+}
+.journey .entry h2 {
+  font-size: clamp(38px, 4.2vw, 70px);
+  line-height: 1.01;
+}
+.journey #about {
+  background: linear-gradient(115deg, #103a4bf5, #123e51e6 80%, #163f52c9);
+  border-top: 1px solid #f4e7c76b;
+}
+.bio {
+  grid-template-columns: minmax(100px, 0.65fr) 1.35fr;
+  align-items: start;
+}
+.bio img {
+  border: 1px solid #c6b58c;
+  background: #dfd2b5;
+  transform: rotate(-2deg);
+  box-shadow: 3px 9px 18px #05263270;
+}
+.bio h3 {
+  color: #efce91;
+}
+.journey #education,
+.journey #skills {
+  background: #f3e8d0f5;
+  color: var(--ink);
+}
+.timeline li {
+  padding-bottom: 24px;
+}
+.timeline li:last-child {
+  padding-bottom: 0;
+}
+.skills > div {
+  padding: 12px 0;
+}
+.journey #projects {
+  padding-inline: 0;
+  background: transparent;
+}
+.journey #projects > h2,
+.journey #projects > .marker {
+  background: #103c4c;
+  padding: 4px 12px;
+}
+.project {
+  background: #f5ead1;
+  color: var(--ink);
+  padding: 0 clamp(16px, 2.8vw, 44px) 26px;
+  margin: 28px 0 50px;
+  border: 0;
+  display: flow-root;
+}
+.project-shot {
+  width: calc(100% + 2 * clamp(16px, 2.8vw, 44px));
+  height: auto;
+  display: block;
+  margin: 0 0 24px calc(-1 * clamp(16px, 2.8vw, 44px));
+  box-shadow: 0 2px 0 #a3926b;
+}
+.project h3 {
+  margin-top: 7px;
+}
+.project aside {
+  background: #e8dcc0;
+  padding: 16px 20px;
+}
+.project .actions a,
+.postcard a {
+  padding: 4px 14px;
+  border: 1px solid currentColor;
+  text-decoration: none;
+}
+.journey #social {
+  background: #153c4ef2;
+}
+.postcard {
+  color: var(--ink);
+  background: linear-gradient(125deg, #fff2d5, #e9d7ad);
+  justify-content: space-around;
+  box-shadow: 4px 5px 0 #091e2b;
+}
+.journey #contact {
+  background: linear-gradient(140deg, #0c3444f7, #102f3df5);
+  border-top: 1px solid #a7b5a8;
+}
+.contact-grid > form {
+  grid-row: 1;
+}
+.contact-grid .solid {
+  background: #f2d49a;
+  color: #123748;
+  width: 100%;
+  min-height: 48px;
+}
+.channels {
+  border-top: 1px solid #a8b6aa77;
+  padding-top: 14px;
+}
+.journey:after {
+  display: none;
+}
+.voyage footer {
+  background: #0a2a39ed;
+  color: #f9efda;
+}
+.contact-grid a:hover,
+.voyage footer a:hover {
+  color: #ffdf9b;
+}
+.mobile-course {
+  color: var(--ink);
+}
+@media (min-width: 801px) {
+  .voyage .log {
+    max-width: 920px;
+  }
+  .journey .timeline {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .journey #skills dl {
+    border-bottom: 1px solid #baa881;
+  }
+  .atlas .geography {
+    max-height: calc(100svh - 200px);
+  }
+}
+@media (max-width: 800px) {
+  .voyage .journey {
+    padding: 26px 14px;
+  }
+  .journey .log {
+    padding: 0;
+  }
+  .journey .entry,
+  .journey .entry:first-of-type {
+    margin-top: 32px;
+    padding: 22px 17px;
+  }
+  .journey #projects {
+    padding-inline: 0;
+  }
+  .mobile-course {
+    margin-inline: -14px;
+    padding-inline: 18px;
+  }
+  .bio {
+    grid-template-columns: 1fr;
+  }
+  .bio img {
+    max-width: 160px;
+  }
+  .journey .atlas {
+    top: auto;
+  }
+  .postcard {
+    gap: 12px;
+    padding: 16px;
+  }
+  .postcard h3 {
+    overflow-wrap: anywhere;
+  }
+  .ocean video {
+    mask-image: linear-gradient(#000 76%, transparent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .project {
+      animation: project-arrival linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 22%;
+    }
+    @keyframes project-arrival {
+      from {
+        transform: translateY(10px);
+        filter: brightness(0.93);
+      }
+      to {
+        transform: none;
+        filter: none;
+      }
+    }
+  }
+}

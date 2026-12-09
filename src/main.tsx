@@ -16,3 +16,4 @@ flushSync(() =>
     </StrictMode>,
   ),
 );
+import './voyage.css';

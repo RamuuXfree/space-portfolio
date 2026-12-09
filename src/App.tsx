@@ -10,8 +10,11 @@ import {
 } from './data/content';
 import { stops, social } from './data/chart';
 import { Compass } from './components/ChartArt';
-import { Ocean, VoyageMap } from './components/Voyage';
+import DockingChart from './components/DockingChart';
+import type { Passage } from './components/archipelago';
+import { Ocean } from './components/Voyage';
 import ContactForm from './components/ContactForm';
+import { JournalWater } from './components/JournalWater';
 import SeaSurface from './components/SeaSurface';
 import PortfolioNotes from './components/PortfolioNotes';
 
@@ -71,35 +74,74 @@ function ProjectList() {
 }
 
 function Portfolio() {
-  const [progress, setProgress] = useState(0);
+  const [passage, setPassage] = useState<Passage>({ progress: 0, leaf: 0, index: 0 });
+  const [dimensional, setDimensional] = useState(false);
+  const { progress } = passage;
   const [paused, setPaused] = useState(
     () => typeof window === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
   const current = stops[Math.floor(progress) - 1]?.id;
   useEffect(() => {
+    const chart = document.querySelector<HTMLElement>('.harbor-chart')!;
+    const journey = document.querySelector<HTMLElement>('.dock-journey')!;
+    const header = document.querySelector<HTMLElement>('.voyage header')!;
     function update() {
+      chart.dataset.compact = String(journey.getBoundingClientRect().top < 0);
+      document.documentElement.style.setProperty('--voyage-nav-height', header.offsetHeight + 'px');
+      document.documentElement.style.setProperty('--flat-map-height', chart.offsetHeight + 'px');
       const offset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
-      let next = 0;
-      for (const [i, s] of stops.entries()) {
-        const section = document.getElementById(s.id)!;
-        const top = section.getBoundingClientRect().top - offset;
-        const travel = parseFloat(getComputedStyle(section).marginTop);
-        if (top <= 1) next = i + 1;
-        else if (top < travel) next = i + 1 - top / travel;
+      let state: Passage = { progress: 0, leaf: 0, index: 0 };
+      for (const [i, stop] of stops.entries()) {
+        const section = document.getElementById(stop.id)!;
+        const rect = section.getBoundingClientRect(),
+          delta = offset - rect.top;
+        const gap = parseFloat(getComputedStyle(section).marginTop);
+        const opening = gap * 0.3,
+          travel = gap * 0.48,
+          closing = gap * 0.22;
+        if (delta < -opening - travel) break;
+        const progress = i + Math.max(0, Math.min(1, (delta + opening + travel) / travel));
+        let leaf = Math.max(0, Math.min(1, (delta + opening + 1) / opening));
+        if (i < stops.length - 1 && delta > rect.height)
+          leaf = Math.max(0, 1 - (delta - rect.height) / closing);
+        state = { index: i, progress, leaf };
       }
-      setProgress(next);
+      setPassage((previous) =>
+        previous.index === state.index &&
+        previous.progress === state.progress &&
+        previous.leaf === state.leaf
+          ? previous
+          : state,
+      );
     }
     const observer = new ResizeObserver(update);
+    const viewport = window.visualViewport;
+    function keyboardLayout() {
+      const editing = document.activeElement?.matches('#contact input,#contact textarea');
+      document.documentElement.toggleAttribute(
+        'data-contact-keyboard',
+        Boolean(editing && viewport && innerHeight - viewport.height > 120),
+      );
+    }
+    viewport?.addEventListener('resize', keyboardLayout);
+    document.addEventListener('focusin', keyboardLayout);
     observer.observe(document.body);
+    observer.observe(header);
+    observer.observe(chart);
     update();
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
     return () => {
+      viewport?.removeEventListener('resize', keyboardLayout);
+      document.removeEventListener('focusin', keyboardLayout);
+      document.documentElement.removeAttribute('data-contact-keyboard');
       observer.disconnect();
+      document.documentElement.style.removeProperty('--voyage-nav-height');
+      document.documentElement.style.removeProperty('--flat-map-height');
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
     };
-  }, []);
+  }, [dimensional]);
   const sections = {
     about: (
       <div className="bio">
@@ -206,24 +248,43 @@ function Portfolio() {
       </header>
       <main id="main-content">
         <Ocean paused={paused} setPaused={setPaused} />
-        <div className="journey">
-          <VoyageMap progress={progress} />
+        <div className={'journey dock-journey ' + (dimensional ? 'enhanced' : 'accessible')}>
+          <div className="paper-flight" aria-hidden="true" />
+          <DockingChart
+            passage={passage}
+            paused={paused}
+            enabled={dimensional}
+            onReady={setDimensional}
+          />
           <div className="log">
-            <div className="mobile-course">
-              <a href="#map">Map ↑</a>
-              <svg className="mini-chart" aria-hidden="true" viewBox="0 0 130 80">
-                <use href="#voyage-geography" />
-              </svg>
-              <span>{stops[Math.min(5, Math.max(0, Math.ceil(progress) - 1))].label}</span>
-            </div>
             {stops.map((s, i) => (
-              <section key={s.id} id={s.id} className="entry" tabIndex={-1}>
+              <section
+                key={s.id}
+                id={s.id}
+                className="entry"
+                tabIndex={-1}
+                data-open={!dimensional || (passage.index === i && passage.leaf >= 0.999)}
+                data-fold={passage.index === i ? passage.leaf : 0}
+                style={{ '--leaf': passage.index === i ? passage.leaf : 0 } as React.CSSProperties}
+              >
+                {(s.id === 'about' || s.id === 'contact') && (
+                  <JournalWater
+                    harbor={s.id === 'contact'}
+                    active={!dimensional || (passage.index === i && passage.leaf >= 0.999)}
+                    paused={paused}
+                  />
+                )}
                 {aliases[s.id]?.map((a) => (
                   <span className="alias" id={a} key={a} />
                 ))}
-                <small className="marker">{i === 5 ? '×' : String(i + 1).padStart(2, '0')}</small>
-                <h2>{s.label}</h2>
-                {sections[s.id]}
+                <div
+                  className="journal-content"
+                  inert={dimensional && !(passage.index === i && passage.leaf >= 0.999)}
+                >
+                  <small className="marker">{i === 5 ? '×' : String(i + 1).padStart(2, '0')}</small>
+                  <h2>{s.label}</h2>
+                  {sections[s.id]}
+                </div>
               </section>
             ))}
           </div>

@@ -76,15 +76,21 @@ export default function ContactForm() {
       <fieldset disabled={sending}>
         <label>
           Name
-          <input name="name" required minLength={2} autoComplete="name" />
+          <input name="name" placeholder="Your name" required minLength={2} autoComplete="name" />
         </label>
         <label>
           Email
-          <input name="email" type="email" required autoComplete="email" />
+          <input
+            name="email"
+            placeholder="you@example.com"
+            type="email"
+            required
+            autoComplete="email"
+          />
         </label>
         <label>
           Message
-          <textarea name="message" rows={5} required minLength={10} />
+          <textarea name="message" placeholder="Your message" rows={5} required minLength={10} />
         </label>
         <input name="website" hidden tabIndex={-1} autoComplete="off" aria-label="Website" />
         <button className="button solid" type="submit">

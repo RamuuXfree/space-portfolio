@@ -75,8 +75,7 @@ export function Ocean({
         playsInline
         loop
         preload="auto"
-        poster="/media/sea-poster.jpg"
-        src="/media/Portfolio_Sea_Voyage.mp4"
+        src="/media/hero-bg.mp4"
       />
       <div className="ocean-copy">
         <img width="200" height="111" src="/straw-hat.svg" alt="" />

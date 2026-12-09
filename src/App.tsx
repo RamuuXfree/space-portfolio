@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, Map as MapIcon } from 'lucide-react';
 import {
   educationEntries,
@@ -17,6 +17,7 @@ import ContactForm from './components/ContactForm';
 import { JournalWater } from './components/JournalWater';
 import SeaSurface from './components/SeaSurface';
 import PortfolioNotes from './components/PortfolioNotes';
+import CinematicIntro from './components/CinematicIntro';
 
 const projects = [
   selectedWorkSection.projects[0],
@@ -27,7 +28,8 @@ const aliases: Record<string, string[]> = {
   skills: ['approach', 'drawer-skills'],
   projects: ['works', 'more-work', 'project'],
 };
-function ProjectList() {
+
+const ProjectList = memo(function ProjectList() {
   return projects.map((p, i) => (
     <article className="project" id={p.id} key={p.id}>
       <img
@@ -36,6 +38,7 @@ function ProjectList() {
         width="1280"
         height="820"
         loading="lazy"
+        decoding="async"
         alt={p.title + ' homepage'}
       />
       <small>
@@ -71,9 +74,10 @@ function ProjectList() {
         ))}
     </article>
   ));
-}
+});
 
-function Portfolio() {
+function Portfolio({ readingOnly = false }: { readingOnly?: boolean }) {
+  const [showIntro, setShowIntro] = useState(() => !readingOnly);
   const [passage, setPassage] = useState<Passage>({ progress: 0, leaf: 0, index: 0 });
   const [dimensional, setDimensional] = useState(false);
   const { progress } = passage;
@@ -81,30 +85,66 @@ function Portfolio() {
     () => typeof window === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
   const current = stops[Math.floor(progress) - 1]?.id;
+
+  const handleIntroComplete = useCallback(() => setShowIntro(false), []);
+  const handleChartReady = useCallback((value: boolean) => setDimensional(value), []);
+  const handleSetPaused = useCallback((value: boolean) => setPaused(value), []);
+
   useEffect(() => {
     const chart = document.querySelector<HTMLElement>('.harbor-chart')!;
     const journey = document.querySelector<HTMLElement>('.dock-journey')!;
     const header = document.querySelector<HTMLElement>('.voyage header')!;
+    const stopSections = stops.map((stop) => document.getElementById(stop.id)!);
+
+    let cachedOffset = 76;
+    let cachedGaps = stopSections.map(() => 370);
+    let lastNavHeight = -1;
+    let lastChartHeight = -1;
+    let lastCompact = '';
+    let pendingRaf = 0;
+
+    function measure() {
+      const navHeight = header.offsetHeight;
+      if (navHeight !== lastNavHeight) {
+        lastNavHeight = navHeight;
+        document.documentElement.style.setProperty('--voyage-nav-height', navHeight + 'px');
+      }
+      const chartHeight = chart.offsetHeight;
+      if (chartHeight !== lastChartHeight) {
+        lastChartHeight = chartHeight;
+        document.documentElement.style.setProperty('--flat-map-height', chartHeight + 'px');
+      }
+      cachedOffset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 76;
+      cachedGaps = stopSections.map(
+        (section) => parseFloat(getComputedStyle(section).marginTop) || 0,
+      );
+      update();
+    }
+
     function update() {
-      chart.dataset.compact = String(journey.getBoundingClientRect().top < 0);
-      document.documentElement.style.setProperty('--voyage-nav-height', header.offsetHeight + 'px');
-      document.documentElement.style.setProperty('--flat-map-height', chart.offsetHeight + 'px');
-      const offset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      pendingRaf = 0;
+      const compact = String(journey.getBoundingClientRect().top < 0);
+      if (compact !== lastCompact) {
+        lastCompact = compact;
+        chart.dataset.compact = compact;
+      }
+
       let state: Passage = { progress: 0, leaf: 0, index: 0 };
-      for (const [i, stop] of stops.entries()) {
-        const section = document.getElementById(stop.id)!;
-        const rect = section.getBoundingClientRect(),
-          delta = offset - rect.top;
-        const gap = parseFloat(getComputedStyle(section).marginTop);
+      for (let i = 0; i < stopSections.length; i++) {
+        const rect = stopSections[i].getBoundingClientRect();
+        const delta = cachedOffset - rect.top;
+        const gap = cachedGaps[i];
         const opening = gap * 0.3,
           travel = gap * 0.48,
           closing = gap * 0.22;
         if (delta < -opening - travel) break;
-        const progress = i + Math.max(0, Math.min(1, (delta + opening + travel) / travel));
-        let leaf = Math.max(0, Math.min(1, (delta + opening + 1) / opening));
-        if (i < stops.length - 1 && delta > rect.height)
-          leaf = Math.max(0, 1 - (delta - rect.height) / closing);
-        state = { index: i, progress, leaf };
+        const nextProgress =
+          i + (travel > 0 ? Math.max(0, Math.min(1, (delta + opening + travel) / travel)) : 1);
+        let leaf = opening > 0 ? Math.max(0, Math.min(1, (delta + opening + 1) / opening)) : 1;
+        if (i < stopSections.length - 1 && delta > rect.height) {
+          leaf = closing > 0 ? Math.max(0, 1 - (delta - rect.height) / closing) : 0;
+        }
+        state = { index: i, progress: nextProgress, leaf };
       }
       setPassage((previous) =>
         previous.index === state.index &&
@@ -114,7 +154,13 @@ function Portfolio() {
           : state,
       );
     }
-    const observer = new ResizeObserver(update);
+
+    function scheduleUpdate() {
+      if (pendingRaf) return;
+      pendingRaf = requestAnimationFrame(update);
+    }
+
+    const observer = new ResizeObserver(measure);
     const viewport = window.visualViewport;
     function keyboardLayout() {
       const editing = document.activeElement?.matches('#contact input,#contact textarea');
@@ -128,103 +174,111 @@ function Portfolio() {
     observer.observe(document.body);
     observer.observe(header);
     observer.observe(chart);
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
+    measure();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', measure, { passive: true });
     return () => {
+      cancelAnimationFrame(pendingRaf);
       viewport?.removeEventListener('resize', keyboardLayout);
       document.removeEventListener('focusin', keyboardLayout);
       document.documentElement.removeAttribute('data-contact-keyboard');
       observer.disconnect();
       document.documentElement.style.removeProperty('--voyage-nav-height');
       document.documentElement.style.removeProperty('--flat-map-height');
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', measure);
     };
   }, [dimensional]);
-  const sections = {
-    about: (
-      <div className="bio">
-        <img
-          width="200"
-          height="248"
-          src={personalInfo.portraitSrc}
-          alt={personalInfo.portraitAlt}
-          loading="lazy"
-        />
-        <div>
-          <h3>{personalInfo.fullName}</h3>
-          {personalInfo.aboutBio.map((p) => (
-            <p key={p}>{p}</p>
-          ))}
-        </div>
-      </div>
-    ),
-    education: (
-      <ol className="timeline">
-        {[...educationEntries].reverse().map((e) => (
-          <li key={e.id}>
-            <small>
-              {e.period} · {e.status}
-            </small>
-            <h3>{e.qualification}</h3>
-            <p>
-              {e.institution}
-              <br />
-              {e.location}
-            </p>
-          </li>
-        ))}
-      </ol>
-    ),
-    skills: (
-      <dl className="skills">
-        {skillGroups.map((g) => (
-          <div key={g.id}>
-            <dt>{g.title}</dt>
-            <dd>
-              {g.skills.map((skill) => {
-                const project = projects.find((p) => p.technologies.includes(skill));
-                return project ? (
-                  <a key={skill} href={'#' + project.id}>
-                    {skill} ↗
-                  </a>
-                ) : (
-                  <span key={skill}>{skill}</span>
-                );
-              })}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    ),
-    projects: <ProjectList />,
-    social: (
-      <div className="postcard">
-        <Compass size={66} />
-        <div>
-          <h3>{social.handle}</h3>
-          <a href={social.url}>Open {social.label} ↗</a>
-        </div>
-      </div>
-    ),
-    contact: (
-      <div className="contact-grid">
-        <div className="channels">
-          {socialLinks
-            .filter((s) => s.url)
-            .map((s) => (
-              <a href={s.url} key={s.id}>
-                {s.id === 'email' ? s.handle : s.label + ' · ' + s.handle} ↗
-              </a>
+
+  const sections = useMemo(
+    () => ({
+      about: (
+        <div className="bio">
+          <img
+            width="200"
+            height="248"
+            src={personalInfo.portraitSrc}
+            alt={personalInfo.portraitAlt}
+            loading="lazy"
+            decoding="async"
+          />
+          <div>
+            <h3>{personalInfo.fullName}</h3>
+            {personalInfo.aboutBio.map((p) => (
+              <p key={p}>{p}</p>
             ))}
+          </div>
         </div>
-        <ContactForm />
-      </div>
-    ),
-  };
+      ),
+      education: (
+        <ol className="timeline">
+          {[...educationEntries].reverse().map((e) => (
+            <li key={e.id}>
+              <small>
+                {e.period} · {e.status}
+              </small>
+              <h3>{e.qualification}</h3>
+              <p>
+                {e.institution}
+                <br />
+                {e.location}
+              </p>
+            </li>
+          ))}
+        </ol>
+      ),
+      skills: (
+        <dl className="skills">
+          {skillGroups.map((g) => (
+            <div key={g.id}>
+              <dt>{g.title}</dt>
+              <dd>
+                {g.skills.map((skill) => {
+                  const project = projects.find((p) => p.technologies.includes(skill));
+                  return project ? (
+                    <a key={skill} href={'#' + project.id}>
+                      {skill} ↗
+                    </a>
+                  ) : (
+                    <span key={skill}>{skill}</span>
+                  );
+                })}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ),
+      projects: <ProjectList />,
+      social: (
+        <div className="postcard">
+          <Compass size={66} />
+          <div>
+            <h3>{social.handle}</h3>
+            <a href={social.url}>Open {social.label} ↗</a>
+          </div>
+        </div>
+      ),
+      contact: (
+        <div className="contact-grid">
+          <div className="channels">
+            {socialLinks
+              .filter((s) => s.url)
+              .map((s) => (
+                <a href={s.url} key={s.id}>
+                  {s.id === 'email' ? s.handle : s.label + ' · ' + s.handle} ↗
+                </a>
+              ))}
+          </div>
+          <ContactForm />
+        </div>
+      ),
+    }),
+    [],
+  );
+
   return (
     <div className="voyage">
+      {showIntro && <CinematicIntro onComplete={handleIntroComplete} />}
       <SeaSurface paused={paused} />
       <a className="skip" href="#main-content">
         Skip to content
@@ -247,14 +301,15 @@ function Portfolio() {
         </div>
       </header>
       <main id="main-content">
-        <Ocean paused={paused} setPaused={setPaused} />
+        <Ocean paused={paused} setPaused={handleSetPaused} />
         <div className={'journey dock-journey ' + (dimensional ? 'enhanced' : 'accessible')}>
           <div className="paper-flight" aria-hidden="true" />
           <DockingChart
             passage={passage}
             paused={paused}
             enabled={dimensional}
-            onReady={setDimensional}
+            introReady={!showIntro}
+            onReady={handleChartReady}
           />
           <div className="log">
             {stops.map((s, i) => (
@@ -298,8 +353,9 @@ function Portfolio() {
     </div>
   );
 }
+
 export default function App({ readingOnly = false }: { readingOnly?: boolean } = {}) {
-  if (readingOnly) return <Portfolio />;
+  if (readingOnly) return <Portfolio readingOnly />;
   if (location.pathname === '/contact' && !location.hash)
     return (
       <main className="standalone">

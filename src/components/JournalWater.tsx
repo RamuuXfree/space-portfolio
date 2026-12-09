@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 
-// The two journals use the same water surface with different reflected light.
-export function JournalWater({
+// Lightweight GPU-friendly water reflection canvas replacing the heavy per-pixel CPU loop.
+export const JournalWater = memo(function JournalWater({
   harbor,
   active,
   paused,
@@ -10,63 +10,75 @@ export function JournalWater({
   active: boolean;
   paused: boolean;
 }) {
-  const ref = useRef<HTMLCanvasElement>(null),
-    phase = useRef(0);
+  const ref = useRef<HTMLCanvasElement>(null);
+  const phase = useRef(0);
+
   useEffect(() => {
-    const canvas = ref.current!,
-      ctx = canvas.getContext('2d');
-    if (!ctx || !active) return;
+    const canvas = ref.current;
+    if (!canvas || !active) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    const w = canvas.width,
-      h = canvas.height;
-    const pixels = ctx.createImageData(w, h);
-    let frame = 0,
-      last = 0,
-      visible = false;
+    const w = canvas.width;
+    const h = canvas.height;
+    let frame = 0;
+    let last = 0;
+    let visible = false;
+
     function paint(now: number) {
       if (!ctx || !visible || document.hidden) return;
-      if (!last || now - last >= 65) {
-        const moving = !motion.matches && !paused;
-        phase.current += moving && last ? Math.min(now - last, 120) / 1000 : 0;
+      const moving = !motion.matches && !paused;
+      if (!last || now - last >= 42) {
+        phase.current += moving && last ? Math.min(now - last, 100) / 1000 : 0;
         last = now;
         const t = phase.current;
-        // Shade the slope of intersecting waves. Narrow high crests reflect the light;
-        // broad troughs keep the surrounding water dark.
-        const lamp = w * ((harbor ? 0.91 : 0.24) + 0.035 * Math.sin(t * 0.22));
-        const lampHeight = h * (harbor ? 0.56 : 0.31);
-        for (let y = 0; y < h; y++) {
-          const v = y / h,
-            depth = Math.log1p(3 * v) * 32;
-          const drift = Math.sin(depth * 0.23 - t * 0.43);
-          for (let x = 0; x < w; x++) {
-            const swell = Math.sin(
-              depth * 1.7 + x * 0.025 - t * 0.84 + Math.sin(x * 0.027 + t * 0.23),
-            );
-            const crossing = Math.sin(depth * 2.53 - x * 0.054 + t * 0.72 + 0.83 * swell);
-            const ripple = Math.sin(depth * 5.15 + x * 0.11 - t * 1.22 + 1.65 * crossing);
-            const slope = 0.53 * swell + 0.29 * crossing + 0.18 * ripple;
-            const dx = (x - lamp - 9 * drift) / (34 + v * 42),
-              dy = (y - lampHeight) / (h * 0.43);
-            const glow = 1 / (1 + dx * dx + dy * dy);
-            const glint = Math.max(0, (slope - 0.48) * 2);
-            const shine = glow * (0.23 + 0.92 * glint * glint) + glint * 0.09;
-            const shade = 7 * slope;
-            const k = (y * w + x) * 4;
-            pixels.data[k] = 12 + shade + shine * (harbor ? 143 : 67);
-            pixels.data[k + 1] = 49 + shade * 1.4 + shine * (harbor ? 101 : 133);
-            pixels.data[k + 2] = 61 + shade * 1.5 + shine * (harbor ? 51 : 117);
-            pixels.data[k + 3] = 255;
+
+        const base = ctx.createLinearGradient(0, 0, 0, h);
+        base.addColorStop(0, '#0c313d');
+        base.addColorStop(1, '#08232d');
+        ctx.fillStyle = base;
+        ctx.fillRect(0, 0, w, h);
+
+        const lampX = w * ((harbor ? 0.88 : 0.24) + 0.03 * Math.sin(t * 0.35));
+        const lampY = h * (harbor ? 0.52 : 0.32);
+        const glow = ctx.createRadialGradient(lampX, lampY, 6, lampX, lampY, w * 0.55);
+        glow.addColorStop(0, harbor ? 'rgba(245, 200, 120, 0.22)' : 'rgba(103, 215, 224, 0.2)');
+        glow.addColorStop(1, 'rgba(12, 49, 61, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.lineCap = 'round';
+        for (let row = 0; row < 14; row++) {
+          const depth = (row + 1) / 14;
+          const y = h * (0.12 + 0.82 * depth);
+          const amp = 1.2 + depth * 2.2;
+          const speed = 0.6 + depth * 0.55;
+          ctx.beginPath();
+          for (let x = 0; x <= w; x += 24) {
+            const wy =
+              y +
+              Math.sin(x * 0.03 + t * speed + row * 0.8) * amp +
+              Math.cos(x * 0.06 - t * 0.45 + row) * (amp * 0.4);
+            if (x === 0) ctx.moveTo(x, wy);
+            else ctx.lineTo(x, wy);
           }
+          ctx.lineWidth = 0.7 + depth * 1.1;
+          ctx.strokeStyle = harbor
+            ? `rgba(245, 215, 155, ${0.04 + depth * 0.08})`
+            : `rgba(145, 225, 232, ${0.04 + depth * 0.08})`;
+          ctx.stroke();
         }
-        ctx.putImageData(pixels, 0, 0);
       }
-      if (!paused && !motion.matches) frame = requestAnimationFrame(paint);
+      if (moving) frame = requestAnimationFrame(paint);
     }
+
     function refresh() {
       cancelAnimationFrame(frame);
       last = 0;
       paint(performance.now());
     }
+
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       refresh();
@@ -81,5 +93,6 @@ export function JournalWater({
       document.removeEventListener('visibilitychange', refresh);
     };
   }, [harbor, active, paused]);
+
   return <canvas ref={ref} className="journal-water" width={320} height={280} aria-hidden="true" />;
-}
+});

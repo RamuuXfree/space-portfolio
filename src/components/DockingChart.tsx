@@ -1,37 +1,49 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef } from 'react';
 import { stops } from '../data/chart';
 import { Compass } from './ChartArt';
 import type { Passage } from './archipelago';
 
-export default function DockingChart({
+export default memo(function DockingChart({
   passage,
   paused,
   enabled,
+  introReady = true,
   onReady,
 }: {
   passage: Passage;
   paused: boolean;
   enabled: boolean;
+  introReady?: boolean;
   onReady: (value: boolean) => void;
 }) {
   const host = useRef<HTMLDivElement>(null),
     state = useRef(passage),
-    isPaused = useRef(paused);
+    isPaused = useRef(paused),
+    wakeRef = useRef<(() => void) | undefined>(undefined);
+
   useLayoutEffect(() => {
     state.current = passage;
     isPaused.current = paused;
+    if (!paused) wakeRef.current?.();
   }, [passage, paused]);
+
   useEffect(() => {
+    if (!introReady) return;
     const el = host.current!;
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     let dispose: (() => void) | undefined,
-      version = 0;
+      version = 0,
+      idleId = 0,
+      timerId = 0;
+
     function reset() {
       version++;
+      wakeRef.current = undefined;
       dispose?.();
       dispose = undefined;
       onReady(false);
     }
+
     async function load() {
       reset();
       const current = version;
@@ -39,31 +51,47 @@ export default function DockingChart({
       try {
         const { buildArchipelago } = await import('./archipelago');
         if (current !== version) return;
-        dispose = buildArchipelago(
+        const controller = buildArchipelago(
           el,
           () => state.current,
           () => isPaused.current,
         );
+        dispose = controller;
+        wakeRef.current = controller.wake;
         onReady(true);
       } catch {
         el.querySelector('canvas')?.remove();
         onReady(false);
       }
     }
+
     const lost = (event: Event) => {
       event.preventDefault();
       reset();
     };
+
     el.addEventListener('webglcontextlost', lost, true);
     preference.addEventListener('change', load);
-    void load();
+
+    // Defer Three.js initialization briefly so intro reveal completes smoothly first.
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(() => void load(), { timeout: 250 });
+    } else {
+      timerId = window.setTimeout(() => void load(), 60);
+    }
+
     return () => {
       version++;
+      if (idleId && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timerId) window.clearTimeout(timerId);
       dispose?.();
       el.removeEventListener('webglcontextlost', lost, true);
       preference.removeEventListener('change', load);
     };
-  }, [onReady]);
+  }, [introReady, onReady]);
+
   return (
     <nav
       id="map"
@@ -104,4 +132,4 @@ export default function DockingChart({
       </label>
     </nav>
   );
-}
+});

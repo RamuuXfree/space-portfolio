@@ -1,0 +1,29 @@
+{
+  "contact-background": {
+    "poster": "/assets/media/contact-background.cc85a662508a.webp",
+    "desktop": "/assets/media/contact-background.10f34f86bf79.mp4",
+    "compact": "/assets/media/contact-background-compact.ba5c2b6f7936.mp4"
+  },
+  "drifting-away": {
+    "poster": "/assets/media/drifting-away.8fe41493cbd4.webp",
+    "desktop": "/assets/media/drifting-away.5bf4fec1f627.mp4",
+    "compact": "/assets/media/drifting-away-compact.b0a48e2dd6cf.mp4"
+  },
+  "hero-bg": {
+    "poster": "/assets/media/hero-bg.3b5e9f377c8a.webp",
+    "desktop": "/assets/media/hero-bg.a8c6c0033a82.mp4",
+    "compact": "/assets/media/hero-bg-compact.d2c771147f40.mp4"
+  },
+  "katana-edge-warrior": {
+    "poster": "/assets/media/katana-edge-warrior.a1109d63aaf8.webp",
+    "desktop": "/assets/media/katana-edge-warrior.387c2a791e49.mp4",
+    "compact": "/assets/media/katana-edge-warrior-compact.24f14a7134e0.mp4",
+    "hevc": true
+  },
+  "lone-samurai-at-sunset": {
+    "poster": "/assets/media/lone-samurai-at-sunset.efba55fdafc3.webp",
+    "desktop": "/assets/media/lone-samurai-at-sunset.f43f71770204.mp4",
+    "compact": "/assets/media/lone-samurai-at-sunset-compact.a16180a23081.mp4",
+    "hevc": true
+  }
+}

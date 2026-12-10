@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ArrowUpRight, Map as MapIcon } from 'lucide-react';
 import {
   educationEntries,
@@ -14,6 +14,8 @@ import DockingChart from './components/DockingChart';
 import type { Passage } from './components/archipelago';
 import { Ocean } from './components/Voyage';
 import ContactForm from './components/ContactForm';
+import type { Scene } from './components/SceneVideo';
+import { prefersStillArtwork, watchMediaPreferences } from './data/mediaPreferences';
 import SeaSurface from './components/SeaSurface';
 import PortfolioNotes from './components/PortfolioNotes';
 import CinematicIntro from './components/CinematicIntro';
@@ -28,10 +30,10 @@ const aliases: Record<string, string[]> = {
   projects: ['works', 'more-work', 'project'],
 };
 
-const stopVideos: Partial<Record<(typeof stops)[number]['id'], string>> = {
-  education: '/media/lone-samurai-at-sunset.mp4',
-  projects: '/media/katana-edge-warrior.mp4',
-  contact: '/media/contact-background.mp4',
+const stopVideos: Partial<Record<(typeof stops)[number]['id'], Scene>> = {
+  education: 'lone-samurai-at-sunset',
+  projects: 'katana-edge-warrior',
+  contact: 'contact-background',
 };
 
 const ProjectList = memo(function ProjectList() {
@@ -86,9 +88,11 @@ function Portfolio({ readingOnly = false }: { readingOnly?: boolean }) {
   const [passage, setPassage] = useState<Passage>({ progress: 0, leaf: 0, index: 0 });
   const [dimensional, setDimensional] = useState(false);
   const { progress } = passage;
-  const [paused, setPaused] = useState(
-    () => typeof window === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches,
-  );
+  const systemPaused = useSyncExternalStore(watchMediaPreferences, prefersStillArtwork, () => true);
+  const [pauseOverride, setPaused] = useState<boolean>();
+  const paused = pauseOverride ?? systemPaused;
+  const onBlocked = useCallback(() => setPaused(true), []);
+  const [view, setView] = useState({ hero: readingOnly, near: false, map: false });
   const current = stops[Math.floor(progress) - 1]?.id;
 
   const handleIntroComplete = useCallback(() => setShowIntro(false), []);
@@ -128,7 +132,15 @@ function Portfolio({ readingOnly = false }: { readingOnly?: boolean }) {
 
     function update() {
       pendingRaf = 0;
-      const compact = String(journey.getBoundingClientRect().top < 0);
+      const bounds = journey.getBoundingClientRect();
+      // Anchor offsets can leave a strip of the hero above the map on phones.
+      const hero = bounds.top > innerHeight / 2;
+      const map = bounds.top < innerHeight && bounds.bottom > 0;
+      const near = map || (scrollY > 0 && bounds.top < innerHeight + 240 && bounds.bottom > 0);
+      setView((last) =>
+        last.hero === hero && last.map === map && last.near === near ? last : { hero, map, near },
+      );
+      const compact = String(bounds.top < 0);
       if (compact !== lastCompact) {
         lastCompact = compact;
         chart.dataset.compact = compact;
@@ -179,10 +191,12 @@ function Portfolio({ readingOnly = false }: { readingOnly?: boolean }) {
     observer.observe(document.body);
     observer.observe(header);
     observer.observe(chart);
-    measure();
+    // Fragment navigation is applied after React mounts its anchor targets.
+    const initialMeasure = requestAnimationFrame(measure);
     window.addEventListener('scroll', scheduleUpdate, { passive: true });
     window.addEventListener('resize', measure, { passive: true });
     return () => {
+      cancelAnimationFrame(initialMeasure);
       cancelAnimationFrame(pendingRaf);
       viewport?.removeEventListener('resize', keyboardLayout);
       document.removeEventListener('focusin', keyboardLayout);
@@ -286,7 +300,10 @@ function Portfolio({ readingOnly = false }: { readingOnly?: boolean }) {
       {showIntro && <CinematicIntro onComplete={handleIntroComplete} />}
       <SeaSurface
         paused={paused}
-        src={(current && stopVideos[current]) || '/media/drifting-away.mp4'}
+        scene={(current && stopVideos[current]) || 'drifting-away'}
+        near={view.near || (!showIntro && view.hero)}
+        visible={view.map}
+        onBlocked={onBlocked}
       />
       <a className="skip" href="#main-content">
         Skip to content
@@ -309,7 +326,12 @@ function Portfolio({ readingOnly = false }: { readingOnly?: boolean }) {
         </div>
       </header>
       <main id="main-content">
-        <Ocean paused={paused} setPaused={handleSetPaused} />
+        <Ocean
+          visible={view.hero}
+          onBlocked={onBlocked}
+          paused={paused}
+          setPaused={handleSetPaused}
+        />
         <div className={'journey dock-journey ' + (dimensional ? 'enhanced' : 'accessible')}>
           <div className="paper-flight" aria-hidden="true" />
           <DockingChart

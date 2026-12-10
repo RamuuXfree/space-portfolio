@@ -920,15 +920,29 @@ noscript .dock-journey .entry {
     visibility: hidden;
   }
 }
-.ocean video {
+.scene-media {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.scene-media[hidden] {
+  display: none;
+}
+.scene-media video,
+.scene-media .scene-poster {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center;
+}
+.scene-media:not([data-frame]) video,
+.scene-media[data-frame] .scene-poster {
+  visibility: hidden;
+}
+.ocean .scene-media {
   z-index: -2;
-  pointer-events: none;
 }
 .ocean::before {
   content: '';

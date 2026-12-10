@@ -14,7 +14,6 @@ import DockingChart from './components/DockingChart';
 import type { Passage } from './components/archipelago';
 import { Ocean } from './components/Voyage';
 import ContactForm from './components/ContactForm';
-import { JournalWater } from './components/JournalWater';
 import SeaSurface from './components/SeaSurface';
 import PortfolioNotes from './components/PortfolioNotes';
 import CinematicIntro from './components/CinematicIntro';
@@ -27,6 +26,12 @@ const projects = [
 const aliases: Record<string, string[]> = {
   skills: ['approach', 'drawer-skills'],
   projects: ['works', 'more-work', 'project'],
+};
+
+const stopVideos: Partial<Record<(typeof stops)[number]['id'], string>> = {
+  education: '/media/lone-samurai-at-sunset.mp4',
+  projects: '/media/katana-edge-warrior.mp4',
+  contact: '/media/contact-background.mp4',
 };
 
 const ProjectList = memo(function ProjectList() {
@@ -279,7 +284,10 @@ function Portfolio({ readingOnly = false }: { readingOnly?: boolean }) {
   return (
     <div className="voyage">
       {showIntro && <CinematicIntro onComplete={handleIntroComplete} />}
-      <SeaSurface paused={paused} />
+      <SeaSurface
+        paused={paused}
+        src={(current && stopVideos[current]) || '/media/drifting-away.mp4'}
+      />
       <a className="skip" href="#main-content">
         Skip to content
       </a>
@@ -322,13 +330,6 @@ function Portfolio({ readingOnly = false }: { readingOnly?: boolean }) {
                 data-fold={passage.index === i ? passage.leaf : 0}
                 style={{ '--leaf': passage.index === i ? passage.leaf : 0 } as React.CSSProperties}
               >
-                {(s.id === 'about' || s.id === 'contact') && (
-                  <JournalWater
-                    harbor={s.id === 'contact'}
-                    active={!dimensional || (passage.index === i && passage.leaf >= 0.999)}
-                    paused={paused}
-                  />
-                )}
                 {aliases[s.id]?.map((a) => (
                   <span className="alias" id={a} key={a} />
                 ))}

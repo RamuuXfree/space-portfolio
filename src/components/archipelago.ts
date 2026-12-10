@@ -8,7 +8,7 @@ export interface Passage {
 export function buildArchipelago(host: HTMLElement, read: () => Passage, paused: () => boolean) {
   const renderer = new T.WebGLRenderer({
     antialias: true,
-    alpha: false,
+    alpha: true,
     powerPreference: 'low-power',
   });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35));
@@ -16,7 +16,7 @@ export function buildArchipelago(host: HTMLElement, read: () => Passage, paused:
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   host.prepend(renderer.domElement);
   const scene = new T.Scene();
-  scene.background = new T.Color('#c4d6c7');
+  renderer.setClearColor(0, 0);
   const camera = new T.OrthographicCamera(-12, 12, 12, -12, 0.1, 140);
   scene.add(new T.HemisphereLight(0xfff1d1, 0x566c61, 2.2));
   const sun = new T.DirectionalLight(0xffe3aa, 2.4);
@@ -66,7 +66,7 @@ export function buildArchipelago(host: HTMLElement, read: () => Passage, paused:
   const sea = mesh(
     scene,
     new T.PlaneGeometry(80, 80),
-    new T.MeshLambertMaterial({ color: 0x719faf }),
+    new T.ShadowMaterial({ opacity: 0.25 }),
   );
   sea.rotation.x = -Math.PI / 2;
   sea.castShadow = false;

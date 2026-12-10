@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef } from 'react';
 
-export default memo(function SeaSurface({ paused }: { paused: boolean }) {
+export default memo(function SeaSurface({ paused, src }: { paused: boolean; src: string }) {
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -22,7 +22,7 @@ export default memo(function SeaSurface({ paused }: { paused: boolean }) {
       document.removeEventListener('visibilitychange', sync);
       motion.removeEventListener('change', sync);
     };
-  }, [paused]);
+  }, [paused, src]);
 
   return (
     <div className="sea-surface" aria-hidden="true">
@@ -33,7 +33,7 @@ export default memo(function SeaSurface({ paused }: { paused: boolean }) {
         playsInline
         loop
         preload="auto"
-        src="/media/shipwreck-bg.mp4"
+        src={src}
       />
     </div>
   );

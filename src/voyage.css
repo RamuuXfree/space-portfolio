@@ -1115,3 +1115,41 @@ html.intro-active body {
     animation: none;
   }
 }
+
+.harbor-chart {
+  background: rgb(11 32 42 / 40%);
+  color: #fff1d4;
+}
+.harbor-chart .relief { background: transparent }
+.harbor-chart.flat .relief a { color: #fff1d4 }
+.voyage .dock-journey #about { background: rgb(8 30 40 / 42%) }
+.dock-journey #about .bio > div { background: rgb(9 31 40 / 58%) }
+.dock-journey #about :is(h2,.marker) { background: transparent }
+
+.voyage .dock-journey #education {
+  background: rgb(22 22 32 / 72%);
+  color: #fff3dd;
+}
+.dock-journey #education :is(small, .marker),
+.dock-journey #education .timeline li::before {
+  color: #ffda99;
+}
+.dock-journey #education .timeline li {
+  border-color: rgb(255 218 153 / 65%);
+}
+
+.voyage .dock-journey #projects {
+  background: rgb(16 23 36 / 56%);
+  color: #fff3dd;
+}
+.dock-journey #projects .marker {
+  color: #ffda99;
+}
+.dock-journey #projects .project {
+  background: rgb(245 234 209 / 90%);
+}
+
+.voyage .dock-journey #contact {
+  --dusk: rgb(10 34 44 / 68%);
+  background: rgb(8 30 40 / 52%);
+}

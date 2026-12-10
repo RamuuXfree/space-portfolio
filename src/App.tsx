@@ -109,7 +109,6 @@ function Portfolio({ readingOnly = false }: { readingOnly?: boolean }) {
     let cachedGaps = stopSections.map(() => 370);
     let lastNavHeight = -1;
     let lastChartHeight = -1;
-    let lastCompact = '';
     let pendingRaf = 0;
 
     function measure() {
@@ -127,6 +126,8 @@ function Portfolio({ readingOnly = false }: { readingOnly?: boolean }) {
       cachedGaps = stopSections.map(
         (section) => parseFloat(getComputedStyle(section).marginTop) || 0,
       );
+      // Sail to the first dock as the stacked chart enters the viewport.
+      if (matchMedia('(max-width: 800px)').matches) cachedGaps[0] = chartHeight / 2;
       update();
     }
 
@@ -140,12 +141,6 @@ function Portfolio({ readingOnly = false }: { readingOnly?: boolean }) {
       setView((last) =>
         last.hero === hero && last.map === map && last.near === near ? last : { hero, map, near },
       );
-      const compact = String(bounds.top < 0);
-      if (compact !== lastCompact) {
-        lastCompact = compact;
-        chart.dataset.compact = compact;
-      }
-
       let state: Passage = { progress: 0, leaf: 0, index: 0 };
       for (let i = 0; i < stopSections.length; i++) {
         const rect = stopSections[i].getBoundingClientRect();

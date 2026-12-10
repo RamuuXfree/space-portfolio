@@ -114,7 +114,7 @@ export default memo(function DockingChart({
         ))}
       </div>
       <label className="chart-select">
-        Sail to{' '}
+        <span>Sail to</span>
         <select
           aria-label="Sail to section"
           value=""

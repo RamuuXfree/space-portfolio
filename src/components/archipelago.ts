@@ -371,14 +371,17 @@ export function buildArchipelago(host: HTMLElement, read: () => Passage, paused:
 
     const aspect = host.clientWidth / Math.max(host.clientHeight, 1),
       mobile = innerWidth <= 800;
-    const aim = mobile ? Math.min(1, state.progress) * 0.84 : 0.23 * Math.min(1, state.progress);
+    const aim = mobile ? 0 : 0.23 * Math.min(1, state.progress);
     targetVec.set(pointVec.x * aim, 0, pointVec.z * aim);
-    const half = Math.max(mobile ? 9 : 12, 11 / aspect) * (1 - aim * 0.6);
+    // Use the width of a phone's map to show the length of the route.
+    if (mobile) targetVec.set(-0.6, 0, -1.5);
+    const half = mobile ? Math.max(4.75, 12.8 / aspect) : Math.max(12, 11 / aspect) * (1 - aim * 0.6);
     camera.left = -half * aspect;
     camera.right = half * aspect;
     camera.top = half;
     camera.bottom = -half;
-    camOffsetVec.set(2.1 + state.progress * 0.45, 26, 19);
+    if (mobile) camOffsetVec.set(44, 23, 0);
+    else camOffsetVec.set(2.1 + state.progress * 0.45, 26, 19);
     camera.position.copy(targetVec).add(camOffsetVec);
     camera.lookAt(targetVec);
     camera.updateProjectionMatrix();

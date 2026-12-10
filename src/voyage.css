@@ -861,39 +861,46 @@ noscript .dock-journey .entry {
 }
 @media (max-width: 800px) {
   html:has(.dock-journey) {
-    --compact-chart: 106px;
-    --full-chart: clamp(181px, 27svh, 237px);
-    scroll-padding-top: calc(var(--voyage-nav-height, 54px) + var(--compact-chart) + 14px);
-  }
-  html:has(.harbor-chart.flat) {
-    scroll-padding-top: calc(var(--voyage-nav-height, 54px) + var(--flat-map-height, 131px) + 14px);
+    --mobile-chart-height: clamp(166px, 25svh, 220px);
+    scroll-padding-top: calc(var(--voyage-nav-height, 54px) + var(--mobile-chart-height) + 12px);
   }
   .harbor-chart {
     top: var(--voyage-nav-height, 54px);
-  }
-  .harbor-chart.dimensional {
+    height: var(--mobile-chart-height);
+    scroll-margin-top: calc(0px - var(--mobile-chart-height) - 12px);
     display: grid;
-    grid-template-columns: 1fr auto;
-    grid-template-rows: 40px minmax(0, 1fr);
-    height: var(--full-chart);
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 44px minmax(0, 1fr);
     align-items: center;
+    box-sizing: border-box;
   }
-  .dimensional .harbor-title svg {
+  .harbor-title svg,
+  .chart-select span {
     display: none;
   }
-  .dimensional .chart-select {
+  .harbor-chart .chart-select {
+    display: flex;
     grid-column: 2;
     grid-row: 1;
-    gap: 4px;
   }
-  .dimensional .relief {
+  .chart-select select {
+    min-height: 42px;
+  }
+  .harbor-chart .relief {
     grid-column: 1/-1;
     grid-row: 2;
     height: 100%;
+    min-height: 0;
   }
-  .harbor-chart.dimensional[data-compact='true'] {
-    height: var(--compact-chart);
-    margin-bottom: calc(var(--full-chart) - var(--compact-chart));
+  .dimensional .relief a {
+    font-size: 12px;
+  }
+  .voyage .dock-journey .entry,
+  .voyage .dock-journey .entry:first-of-type {
+    margin-top: clamp(48px, 9svh, 82px);
+  }
+  .voyage .dock-journey .entry:first-of-type {
+    margin-top: 10px;
   }
   .dock-journey #about .bio img {
     max-width: 136px;
@@ -903,22 +910,23 @@ noscript .dock-journey .entry {
     scroll-margin-bottom: 18px;
   }
 }
-@media (max-width: 800px) and (max-height: 560px) {
+@media (max-width: 800px) and (max-height: 480px) and (orientation: landscape) {
   html:has(.dock-journey) {
-    --compact-chart: 56px;
+    --mobile-chart-height: 108px;
   }
-  .dimensional[data-compact='true'] .relief {
-    visibility: hidden;
+  .harbor-chart {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 1fr 1fr;
+    column-gap: 12px;
   }
+  .harbor-chart .chart-select { grid-area: 2 / 1; }
+  .harbor-chart .relief { grid-area: 1 / 2 / span 2; }
 }
 @media (max-width: 800px) {
-  html[data-contact-keyboard] .harbor-chart.dimensional[data-compact='true'] {
-    height: 52px;
-    margin-bottom: calc(var(--full-chart) - 52px);
-  }
-  html[data-contact-keyboard] .dimensional[data-compact='true'] .relief {
-    visibility: hidden;
-  }
+  html[data-contact-keyboard]:has(.dock-journey) { --mobile-chart-height: 54px; }
+  html[data-contact-keyboard] .harbor-chart { grid-template: 1fr / 1fr auto; }
+  html[data-contact-keyboard] .chart-select { grid-area: 1 / 2; }
+  html[data-contact-keyboard] .harbor-chart .relief { visibility: hidden; }
 }
 .scene-media {
   position: absolute;

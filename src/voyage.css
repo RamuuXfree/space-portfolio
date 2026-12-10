@@ -19,7 +19,7 @@ html {
   padding: 5vw;
   width: 100%;
   min-height: 100svh;
-  background: transparent;
+  background: #071b26;
 }
 .ocean-copy {
   max-width: 52%;
@@ -919,6 +919,16 @@ noscript .dock-journey .entry {
   html[data-contact-keyboard] .dimensional[data-compact='true'] .relief {
     visibility: hidden;
   }
+}
+.ocean video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: -2;
+  pointer-events: none;
 }
 .ocean::before {
   content: '';

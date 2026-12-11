@@ -11,7 +11,6 @@ export const SceneVideo = memo(function SceneVideo({
   paused,
   warmPoster = false,
   onArtwork,
-  onBlocked,
 }: {
   scene: Scene;
   prepare: boolean;
@@ -20,7 +19,6 @@ export const SceneVideo = memo(function SceneVideo({
   warmPoster?: boolean;
   paused: boolean;
   onArtwork?: (scene: Scene) => void;
-  onBlocked: () => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const layer = useRef<HTMLDivElement>(null);
@@ -45,6 +43,7 @@ export const SceneVideo = memo(function SceneVideo({
     }
     // With no compositor callback, wait for playback and a completed paint.
     function afterPlaying() {
+      stopGestureRetry();
       if (typeof el.requestVideoFrameCallback === 'function') {
         frame = el.requestVideoFrameCallback(reveal);
       } else {
@@ -52,6 +51,10 @@ export const SceneVideo = memo(function SceneVideo({
           paint = requestAnimationFrame(reveal);
         });
       }
+    }
+    function stopGestureRetry() {
+      document.removeEventListener('click', sync, true);
+      document.removeEventListener('keydown', sync, true);
     }
     function sync() {
       if (document.hidden || paused || !prepare) {
@@ -66,7 +69,10 @@ export const SceneVideo = memo(function SceneVideo({
       }
       if (playing) {
         el.play().catch((error: DOMException) => {
-          if (!cancelled && error.name === 'NotAllowedError') onBlocked();
+          if (!cancelled && error.name === 'NotAllowedError') {
+            document.addEventListener('click', sync, true);
+            document.addEventListener('keydown', sync, true);
+          }
         });
       } else {
         el.pause();
@@ -86,13 +92,14 @@ export const SceneVideo = memo(function SceneVideo({
     if (!el.paused && el.readyState >= 2 && !surface.dataset.frame) afterPlaying();
     return () => {
       cancelled = true;
+      stopGestureRetry();
       el.removeEventListener('error', retryCompatibleStream);
       el.removeEventListener('playing', afterPlaying);
       document.removeEventListener('visibilitychange', sync);
       if (frame) el.cancelVideoFrameCallback(frame);
       cancelAnimationFrame(paint);
     };
-  }, [asset, scene, prepare, playing, paused, onArtwork, onBlocked]);
+  }, [asset, scene, prepare, playing, paused, onArtwork]);
 
   return (
     <div ref={layer} className="scene-media" hidden={!visible} aria-hidden="true">

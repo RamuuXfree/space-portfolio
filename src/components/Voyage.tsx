@@ -5,14 +5,10 @@ import { personalInfo } from '../data/content';
 
 export const Ocean = memo(function Ocean({
   paused,
-  setPaused,
   visible,
-  onBlocked,
 }: {
   paused: boolean;
   visible: boolean;
-  onBlocked: () => void;
-  setPaused: (value: boolean) => void;
 }) {
   const hero = useRef<HTMLHeadingElement>(null);
   return (
@@ -24,7 +20,6 @@ export const Ocean = memo(function Ocean({
         visible
         playing={visible}
         paused={paused}
-        onBlocked={onBlocked}
       />
       <div className="ocean-copy">
         <img width="200" height="111" src="/straw-hat.svg" alt="" decoding="async" />
@@ -41,9 +36,6 @@ export const Ocean = memo(function Ocean({
           </a>
         </div>
       </div>
-      <button className="pause" onClick={() => setPaused(!paused)}>
-        {paused ? 'Play ocean' : 'Pause ocean'}
-      </button>
     </section>
   );
 });

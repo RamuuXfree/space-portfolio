@@ -12,13 +12,11 @@ export default memo(function SeaSurface({
   scene,
   near,
   visible,
-  onBlocked,
 }: {
   paused: boolean;
   scene: Scene;
   near: boolean;
   visible: boolean;
-  onBlocked: () => void;
 }) {
   const [displayed, setDisplayed] = useState<Scene>('drifting-away');
   return (
@@ -28,7 +26,6 @@ export default memo(function SeaSurface({
           key={id}
           scene={id}
           paused={paused}
-          onBlocked={onBlocked}
           visible={id === displayed || id === scene}
           warmPoster={id === 'drifting-away'}
           prepare={near && id === scene}

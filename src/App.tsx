@@ -36,6 +36,8 @@ const stopVideos: Partial<Record<(typeof stops)[number]['id'], Scene>> = {
   contact: 'contact-background',
 };
 
+const pageUnfoldMs = 1700;
+
 const ProjectList = memo(function ProjectList() {
   return projects.map((p, i) => (
     <article className="project" id={p.id} key={p.id}>
@@ -88,16 +90,12 @@ function Portfolio({ readingOnly = false }: { readingOnly?: boolean }) {
   const [passage, setPassage] = useState<Passage>({ progress: 0, leaf: 0, index: 0 });
   const [dimensional, setDimensional] = useState(false);
   const { progress } = passage;
-  const systemPaused = useSyncExternalStore(watchMediaPreferences, prefersStillArtwork, () => true);
-  const [pauseOverride, setPaused] = useState<boolean>();
-  const paused = pauseOverride ?? systemPaused;
-  const onBlocked = useCallback(() => setPaused(true), []);
+  const paused = useSyncExternalStore(watchMediaPreferences, prefersStillArtwork, () => true);
   const [view, setView] = useState({ hero: readingOnly, near: false, map: false });
   const current = stops[Math.floor(progress) - 1]?.id;
 
   const handleIntroComplete = useCallback(() => setShowIntro(false), []);
   const handleChartReady = useCallback((value: boolean) => setDimensional(value), []);
-  const handleSetPaused = useCallback((value: boolean) => setPaused(value), []);
 
   useEffect(() => {
     const chart = document.querySelector<HTMLElement>('.harbor-chart')!;
@@ -110,6 +108,31 @@ function Portfolio({ readingOnly = false }: { readingOnly?: boolean }) {
     let lastNavHeight = -1;
     let lastChartHeight = -1;
     let pendingRaf = 0;
+    let unfoldRaf = 0;
+    let lastPaint = 0;
+    let target: Passage = { progress: 0, leaf: 0, index: 0 };
+    let displayed: Passage | undefined;
+
+    function paintPassage(now: number) {
+      unfoldRaf = 0;
+      const start = displayed?.index === target.index ? displayed.leaf : 0;
+      // The scroll position sets the limit. A flick can move the boat straight
+      // to a dock, while the sheet still has time to unfold from that island.
+      const leaf =
+        dimensional && displayed
+          ? Math.min(target.leaf, start + Math.max(0, now - lastPaint) / pageUnfoldMs)
+          : target.leaf;
+      lastPaint = now;
+      if (
+        displayed?.index !== target.index ||
+        displayed.progress !== target.progress ||
+        displayed.leaf !== leaf
+      ) {
+        displayed = { ...target, leaf };
+        setPassage(displayed);
+      }
+      if (leaf < target.leaf) unfoldRaf = requestAnimationFrame(paintPassage);
+    }
 
     function measure() {
       const navHeight = header.offsetHeight;
@@ -152,19 +175,20 @@ function Portfolio({ readingOnly = false }: { readingOnly?: boolean }) {
         if (delta < -opening - travel) break;
         const nextProgress =
           i + (travel > 0 ? Math.max(0, Math.min(1, (delta + opening + travel) / travel)) : 1);
-        let leaf = opening > 0 ? Math.max(0, Math.min(1, (delta + opening + 1) / opening)) : 1;
+        let leaf = 0;
+        if (nextProgress === i + 1) {
+          leaf = opening > 0 ? Math.min(1, (delta + opening + 1) / opening) : 1;
+        }
         if (i < stopSections.length - 1 && delta > rect.height) {
           leaf = closing > 0 ? Math.max(0, 1 - (delta - rect.height) / closing) : 0;
         }
         state = { index: i, progress: nextProgress, leaf };
       }
-      setPassage((previous) =>
-        previous.index === state.index &&
-        previous.progress === state.progress &&
-        previous.leaf === state.leaf
-          ? previous
-          : state,
-      );
+      target = state;
+      if (!unfoldRaf) {
+        lastPaint = performance.now();
+        paintPassage(lastPaint);
+      }
     }
 
     function scheduleUpdate() {
@@ -193,6 +217,7 @@ function Portfolio({ readingOnly = false }: { readingOnly?: boolean }) {
     return () => {
       cancelAnimationFrame(initialMeasure);
       cancelAnimationFrame(pendingRaf);
+      cancelAnimationFrame(unfoldRaf);
       viewport?.removeEventListener('resize', keyboardLayout);
       document.removeEventListener('focusin', keyboardLayout);
       document.documentElement.removeAttribute('data-contact-keyboard');
@@ -298,7 +323,6 @@ function Portfolio({ readingOnly = false }: { readingOnly?: boolean }) {
         scene={(current && stopVideos[current]) || 'drifting-away'}
         near={view.near || (!showIntro && view.hero)}
         visible={view.map}
-        onBlocked={onBlocked}
       />
       <a className="skip" href="#main-content">
         Skip to content
@@ -321,12 +345,7 @@ function Portfolio({ readingOnly = false }: { readingOnly?: boolean }) {
         </div>
       </header>
       <main id="main-content">
-        <Ocean
-          visible={view.hero}
-          onBlocked={onBlocked}
-          paused={paused}
-          setPaused={handleSetPaused}
-        />
+        <Ocean visible={view.hero} paused={paused} />
         <div className={'journey dock-journey ' + (dimensional ? 'enhanced' : 'accessible')}>
           <div className="paper-flight" aria-hidden="true" />
           <DockingChart

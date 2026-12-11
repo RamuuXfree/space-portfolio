@@ -41,18 +41,6 @@ html {
   width: clamp(140px, 17vw, 240px);
   height: auto;
 }
-.ocean button {
-  color: white;
-  background: #102e45ca;
-  border: 1px solid #e4dcc477;
-  min-height: 44px;
-  margin-top: 20px;
-}
-.pause {
-  position: absolute;
-  right: 4%;
-  bottom: 4%;
-}
 .journey {
   display: grid;
   grid-template-columns: minmax(300px, 1fr) minmax(0, 1.1fr);
@@ -302,7 +290,6 @@ noscript .ocean {
   height: auto;
   min-height: 260px;
 }
-noscript .pause,
 noscript .mini-chart,
 noscript form,
 noscript .site-notes label,
@@ -680,6 +667,15 @@ noscript .mobile-course {
 }
 .dock-journey .entry[data-open='false'] .journal-content {
   visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dock-journey.enhanced .entry[data-open='true'] .journal-content {
+    animation: journal-ink-appear 360ms ease-out;
+  }
+  @keyframes journal-ink-appear {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
 }
 .dock-journey.enhanced .entry[data-open='false']:after {
   content: '';

@@ -24,7 +24,7 @@ export default memo(function DockingChart({
   useLayoutEffect(() => {
     state.current = passage;
     isPaused.current = paused;
-    if (!paused) wakeRef.current?.();
+    wakeRef.current?.();
   }, [passage, paused]);
 
   useEffect(() => {
